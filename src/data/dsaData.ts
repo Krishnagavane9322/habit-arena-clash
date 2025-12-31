@@ -22,11 +22,12 @@ export interface Puzzle {
   category: 'logic' | 'pattern' | 'math' | 'algorithm';
   difficulty: 'easy' | 'medium' | 'hard';
   xpReward: number;
+  bpReward: number;
   isSolved: boolean;
-  question: string;
-  options?: string[];
-  answer: string;
-  explanation: string;
+  starterCode: string;
+  examples: { input: string; output: string }[];
+  hints: string[];
+  testCases: { input: string; expected: string }[];
 }
 
 export interface DSABadge {
@@ -262,81 +263,126 @@ export const dsaQuestions: DSAQuestion[] = [
 export const puzzles: Puzzle[] = [
   {
     id: 'puzzle-1',
-    title: 'Missing Number',
-    description: 'Find the pattern and identify the missing number.',
+    title: 'Fibonacci Sequence',
+    description: 'Write a function that returns the nth number in the Fibonacci sequence. The sequence starts with 0, 1, and each subsequent number is the sum of the two preceding ones.',
     category: 'pattern',
     difficulty: 'easy',
-    xpReward: 30,
+    xpReward: 40,
+    bpReward: 8,
     isSolved: true,
-    question: 'What comes next in the sequence: 2, 6, 12, 20, 30, ?',
-    options: ['40', '42', '44', '48'],
-    answer: '42',
-    explanation: 'The differences are 4, 6, 8, 10, 12. So 30 + 12 = 42'
+    starterCode: 'function fibonacci(n) {\n  // Return the nth Fibonacci number\n  // fib(0) = 0, fib(1) = 1, fib(2) = 1, fib(3) = 2...\n}',
+    examples: [
+      { input: 'n = 5', output: '5' },
+      { input: 'n = 10', output: '55' }
+    ],
+    hints: ['Start with base cases: fib(0)=0, fib(1)=1', 'Use iteration or memoization for efficiency'],
+    testCases: [
+      { input: '5', expected: '5' },
+      { input: '10', expected: '55' },
+      { input: '0', expected: '0' }
+    ]
   },
   {
     id: 'puzzle-2',
-    title: 'Logic Gate',
-    description: 'Solve this boolean logic puzzle.',
+    title: 'Palindrome Checker',
+    description: 'Write a function that checks if a given string is a palindrome. Ignore case and non-alphanumeric characters.',
     category: 'logic',
     difficulty: 'easy',
     xpReward: 35,
+    bpReward: 7,
     isSolved: true,
-    question: 'If A AND B = True, and B OR C = False, what is C?',
-    options: ['True', 'False', 'Cannot be determined'],
-    answer: 'False',
-    explanation: 'If B OR C = False, both B and C must be False. But A AND B = True means B = True. Contradiction! So C must be False.'
+    starterCode: 'function isPalindrome(str) {\n  // Return true if str is a palindrome\n}',
+    examples: [
+      { input: 'str = "racecar"', output: 'true' },
+      { input: 'str = "A man a plan a canal Panama"', output: 'true' }
+    ],
+    hints: ['Remove non-alphanumeric characters first', 'Compare string with its reverse'],
+    testCases: [
+      { input: '"racecar"', expected: 'true' },
+      { input: '"hello"', expected: 'false' },
+      { input: '"A man a plan a canal Panama"', expected: 'true' }
+    ]
   },
   {
     id: 'puzzle-3',
-    title: 'Array Rotation',
-    description: 'Predict the output after array operations.',
-    category: 'algorithm',
-    difficulty: 'medium',
-    xpReward: 60,
-    isSolved: false,
-    question: 'Array [1,2,3,4,5] is rotated right by 2 positions. What is the result?',
-    options: ['[3,4,5,1,2]', '[4,5,1,2,3]', '[2,3,4,5,1]', '[5,4,3,2,1]'],
-    answer: '[4,5,1,2,3]',
-    explanation: 'Right rotation by 2: last 2 elements move to front. [4,5] + [1,2,3] = [4,5,1,2,3]'
-  },
-  {
-    id: 'puzzle-4',
-    title: 'Binary Search Count',
-    description: 'Calculate the number of comparisons.',
+    title: 'Rotate Array',
+    description: 'Given an array, rotate it to the right by k steps. For example, [1,2,3,4,5] rotated by 2 gives [4,5,1,2,3].',
     category: 'algorithm',
     difficulty: 'medium',
     xpReward: 70,
+    bpReward: 18,
     isSolved: false,
-    question: 'In worst case, how many comparisons are needed to find an element in a sorted array of 1000 elements using binary search?',
-    options: ['10', '100', '500', '1000'],
-    answer: '10',
-    explanation: 'Binary search has O(log n) complexity. log2(1000) ≈ 10 comparisons in worst case.'
+    starterCode: 'function rotateArray(arr, k) {\n  // Rotate array to the right by k steps\n  // Return the rotated array\n}',
+    examples: [
+      { input: 'arr = [1,2,3,4,5], k = 2', output: '[4,5,1,2,3]' }
+    ],
+    hints: ['Use modulo to handle k > array length', 'Slice and concatenate can work'],
+    testCases: [
+      { input: '[1,2,3,4,5], 2', expected: '[4,5,1,2,3]' },
+      { input: '[1,2,3], 1', expected: '[3,1,2]' }
+    ]
+  },
+  {
+    id: 'puzzle-4',
+    title: 'Binary Search',
+    description: 'Implement binary search to find a target value in a sorted array. Return the index if found, -1 otherwise.',
+    category: 'algorithm',
+    difficulty: 'medium',
+    xpReward: 80,
+    bpReward: 20,
+    isSolved: false,
+    starterCode: 'function binarySearch(arr, target) {\n  // Return the index of target in sorted arr\n  // Return -1 if not found\n}',
+    examples: [
+      { input: 'arr = [1,2,3,4,5,6,7], target = 5', output: '4' }
+    ],
+    hints: ['Use two pointers: left and right', 'Calculate mid and compare with target'],
+    testCases: [
+      { input: '[1,2,3,4,5,6,7], 5', expected: '4' },
+      { input: '[1,3,5,7,9], 3', expected: '1' },
+      { input: '[1,2,3], 4', expected: '-1' }
+    ]
   },
   {
     id: 'puzzle-5',
-    title: 'Recursion Depth',
-    description: 'Calculate the recursion depth.',
+    title: 'Climbing Stairs',
+    description: 'You are climbing a staircase. It takes n steps to reach the top. Each time you can climb 1 or 2 steps. How many distinct ways can you climb to the top?',
     category: 'algorithm',
     difficulty: 'hard',
-    xpReward: 100,
+    xpReward: 120,
+    bpReward: 30,
     isSolved: false,
-    question: 'For fibonacci(10) using naive recursion, how many function calls are made?',
-    options: ['10', '55', '89', '177'],
-    answer: '177',
-    explanation: 'Naive fibonacci has exponential calls. fib(n) makes 2*fib(n+1) - 1 calls. fib(10) = 89, so 2*89 - 1 = 177 calls.'
+    starterCode: 'function climbStairs(n) {\n  // Return the number of distinct ways to climb n stairs\n}',
+    examples: [
+      { input: 'n = 3', output: '3' },
+      { input: 'n = 5', output: '8' }
+    ],
+    hints: ['This is similar to Fibonacci', 'Use dynamic programming'],
+    testCases: [
+      { input: '3', expected: '3' },
+      { input: '5', expected: '8' },
+      { input: '10', expected: '89' }
+    ]
   },
   {
     id: 'puzzle-6',
-    title: 'Time Complexity',
-    description: 'Identify the time complexity.',
-    category: 'algorithm',
-    difficulty: 'medium',
-    xpReward: 55,
+    title: 'Prime Number Check',
+    description: 'Write a function that determines if a given number is prime. A prime number is greater than 1 and has no divisors other than 1 and itself.',
+    category: 'math',
+    difficulty: 'easy',
+    xpReward: 45,
+    bpReward: 9,
     isSolved: true,
-    question: 'What is the time complexity of merging two sorted arrays of size n and m?',
-    options: ['O(n*m)', 'O(n+m)', 'O(log(n+m))', 'O(n^2)'],
-    answer: 'O(n+m)',
-    explanation: 'We traverse each array once using two pointers, so total operations = n + m.'
+    starterCode: 'function isPrime(n) {\n  // Return true if n is a prime number\n}',
+    examples: [
+      { input: 'n = 7', output: 'true' },
+      { input: 'n = 12', output: 'false' }
+    ],
+    hints: ['Check divisibility up to sqrt(n)', 'Handle edge cases: n <= 1'],
+    testCases: [
+      { input: '7', expected: 'true' },
+      { input: '12', expected: 'false' },
+      { input: '2', expected: 'true' }
+    ]
   }
 ];
 
