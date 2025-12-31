@@ -60,7 +60,10 @@ export function PuzzleCard({ puzzle, onSelect }: PuzzleCardProps) {
           )}>
             {puzzle.difficulty}
           </span>
-          <span className="text-sm font-semibold text-gaming-xp">+{puzzle.xpReward} XP</span>
+          <div className="flex items-center gap-2">
+            <span className="text-sm font-semibold text-gaming-xp">+{puzzle.xpReward} XP</span>
+            <span className="text-sm font-semibold text-gaming-accent">+{puzzle.bpReward} BP</span>
+          </div>
         </div>
       </div>
     </motion.div>

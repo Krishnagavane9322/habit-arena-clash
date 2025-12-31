@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { QuestionCard } from '@/components/dsa/QuestionCard';
 import { PuzzleCard } from '@/components/dsa/PuzzleCard';
 import { BadgeCard } from '@/components/dsa/BadgeCard';
-import { QuestionModal } from '@/components/dsa/QuestionModal';
+import { IDEModal } from '@/components/ide/IDEModal';
 import { PuzzleModal } from '@/components/dsa/PuzzleModal';
 import { ShareModal } from '@/components/dsa/ShareModal';
 import { dsaQuestions, puzzles, dsaBadges, userDSAStats, DSAQuestion, Puzzle } from '@/data/dsaData';
@@ -134,7 +134,7 @@ export default function DSADashboard() {
 
       {/* Modals */}
       {selectedQuestion && (
-        <QuestionModal
+        <IDEModal
           question={selectedQuestion}
           onClose={() => setSelectedQuestion(null)}
           onSolve={() => {}}
