@@ -40,6 +40,15 @@ export function Navbar() {
                   Dashboard
                 </Link>
                 <Link 
+                  to="/dsa" 
+                  className={cn(
+                    "text-sm font-medium transition-colors hover:text-primary",
+                    location.pathname === "/dsa" ? "text-primary" : "text-muted-foreground"
+                  )}
+                >
+                  DSA Arena
+                </Link>
+                <Link 
                   to="/create-battle" 
                   className={cn(
                     "text-sm font-medium transition-colors hover:text-primary",
