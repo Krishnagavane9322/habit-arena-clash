@@ -12,6 +12,8 @@ import BattleRoom from "./pages/BattleRoom";
 import BattleResults from "./pages/BattleResults";
 import Profile from "./pages/Profile";
 import DSADashboard from "./pages/DSADashboard";
+import DSAArena from "./pages/DSAArena";
+import DSAProblemPage from "./pages/DSAProblemPage";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -32,6 +34,8 @@ const App = () => (
           <Route path="/battle/:id/results" element={<BattleResults />} />
           <Route path="/profile" element={<Profile />} />
           <Route path="/dsa" element={<DSADashboard />} />
+          <Route path="/dsa-arena" element={<DSAArena />} />
+          <Route path="/dsa-arena/problem/:id" element={<DSAProblemPage />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </BrowserRouter>
