@@ -14,6 +14,9 @@ import Profile from "./pages/Profile";
 import DSADashboard from "./pages/DSADashboard";
 import DSAArena from "./pages/DSAArena";
 import DSAProblemPage from "./pages/DSAProblemPage";
+import CodingHome from "./pages/CodingHome";
+import CodingLanguageList from "./pages/CodingLanguageList";
+import CodingProblemPage from "./pages/CodingProblemPage";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -36,6 +39,9 @@ const App = () => (
           <Route path="/dsa" element={<DSADashboard />} />
           <Route path="/dsa-arena" element={<DSAArena />} />
           <Route path="/dsa-arena/problem/:id" element={<DSAProblemPage />} />
+          <Route path="/coding" element={<CodingHome />} />
+          <Route path="/coding/:language" element={<CodingLanguageList />} />
+          <Route path="/coding/problem/:id" element={<CodingProblemPage />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </BrowserRouter>
