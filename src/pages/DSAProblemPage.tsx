@@ -10,7 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { CodeEditor } from '@/components/ide/CodeEditor';
 import { AIFeedbackPanel } from '@/components/arena/AIFeedbackPanel';
 import { ShareResultModal } from '@/components/arena/ShareResultModal';
-import { Confetti } from '@/components/effects/Confetti';
+import Confetti from '@/components/effects/Confetti';
 import { arenaProblems, mockAIFeedback } from '@/data/arenaData';
 import { toast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
