@@ -97,6 +97,193 @@ export interface AIFeedback {
   score: number;
 }
 
+export interface LeaderboardEntry {
+  rank: number;
+  previousRank: number;
+  userId: string;
+  username: string;
+  avatar: string;
+  level: number;
+  totalXp: number;
+  problemsSolved: number;
+  battlesWon: number;
+  winStreak: number;
+  badges: string[];
+  college?: string;
+}
+
+// Mock Leaderboard Data
+export const globalLeaderboard: LeaderboardEntry[] = [
+  {
+    rank: 1,
+    previousRank: 1,
+    userId: 'user-101',
+    username: 'AlgoMaster',
+    avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=AlgoMaster',
+    level: 42,
+    totalXp: 125430,
+    problemsSolved: 847,
+    battlesWon: 234,
+    winStreak: 15,
+    badges: ['dsa-destroyer', 'consistency-king', 'comeback-legend'],
+    college: 'MIT'
+  },
+  {
+    rank: 2,
+    previousRank: 4,
+    userId: 'user-102',
+    username: 'CodeNinja',
+    avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=CodeNinja',
+    level: 39,
+    totalXp: 112890,
+    problemsSolved: 723,
+    battlesWon: 198,
+    winStreak: 8,
+    badges: ['dsa-destroyer', 'night-owl'],
+    college: 'Stanford'
+  },
+  {
+    rank: 3,
+    previousRank: 2,
+    userId: 'user-103',
+    username: 'BinaryBeast',
+    avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=BinaryBeast',
+    level: 38,
+    totalXp: 108560,
+    problemsSolved: 698,
+    battlesWon: 187,
+    winStreak: 5,
+    badges: ['early-bird', 'consistency-king'],
+    college: 'Berkeley'
+  },
+  {
+    rank: 4,
+    previousRank: 3,
+    userId: 'user-104',
+    username: 'StackSurfer',
+    avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=StackSurfer',
+    level: 36,
+    totalXp: 98450,
+    problemsSolved: 645,
+    battlesWon: 156,
+    winStreak: 3,
+    badges: ['comeback-legend'],
+    college: 'Carnegie Mellon'
+  },
+  {
+    rank: 5,
+    previousRank: 7,
+    userId: 'user-105',
+    username: 'RecursiveRuler',
+    avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=RecursiveRuler',
+    level: 34,
+    totalXp: 89230,
+    problemsSolved: 589,
+    battlesWon: 142,
+    winStreak: 6,
+    badges: ['night-owl', 'dsa-destroyer'],
+    college: 'Georgia Tech'
+  },
+  {
+    rank: 6,
+    previousRank: 5,
+    userId: 'user-106',
+    username: 'GraphGuru',
+    avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=GraphGuru',
+    level: 33,
+    totalXp: 85670,
+    problemsSolved: 567,
+    battlesWon: 134,
+    winStreak: 2,
+    badges: ['early-bird'],
+    college: 'UCLA'
+  },
+  {
+    rank: 7,
+    previousRank: 6,
+    userId: 'user-107',
+    username: 'DPDynamo',
+    avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=DPDynamo',
+    level: 32,
+    totalXp: 82340,
+    problemsSolved: 534,
+    battlesWon: 128,
+    winStreak: 4,
+    badges: ['consistency-king'],
+    college: 'University of Michigan'
+  },
+  {
+    rank: 8,
+    previousRank: 9,
+    userId: 'user-108',
+    username: 'HeapHero',
+    avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=HeapHero',
+    level: 31,
+    totalXp: 78900,
+    problemsSolved: 512,
+    battlesWon: 119,
+    winStreak: 7,
+    badges: ['comeback-legend', 'night-owl'],
+    college: 'UT Austin'
+  },
+  {
+    rank: 9,
+    previousRank: 8,
+    userId: 'user-109',
+    username: 'TreeTraverser',
+    avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=TreeTraverser',
+    level: 30,
+    totalXp: 75430,
+    problemsSolved: 489,
+    battlesWon: 112,
+    winStreak: 1,
+    badges: ['early-bird'],
+    college: 'Cornell'
+  },
+  {
+    rank: 10,
+    previousRank: 12,
+    userId: 'user-110',
+    username: 'BitManipulator',
+    avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=BitManipulator',
+    level: 29,
+    totalXp: 72100,
+    problemsSolved: 467,
+    battlesWon: 105,
+    winStreak: 3,
+    badges: ['dsa-destroyer'],
+    college: 'Purdue'
+  },
+  {
+    rank: 11,
+    previousRank: 10,
+    userId: 'user-1',
+    username: 'You',
+    avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=CurrentUser',
+    level: 28,
+    totalXp: 68750,
+    problemsSolved: 445,
+    battlesWon: 98,
+    winStreak: 5,
+    badges: ['consistency-king', 'early-bird'],
+    college: 'Your College'
+  },
+  {
+    rank: 12,
+    previousRank: 11,
+    userId: 'user-112',
+    username: 'LinkedListLord',
+    avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=LinkedListLord',
+    level: 27,
+    totalXp: 65200,
+    problemsSolved: 423,
+    battlesWon: 92,
+    winStreak: 2,
+    badges: ['night-owl'],
+    college: 'UIUC'
+  }
+];
+
 // Arena Problems (LeetCode-style)
 export const arenaProblems: ArenaProblem[] = [
   {

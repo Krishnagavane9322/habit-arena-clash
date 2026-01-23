@@ -13,7 +13,8 @@ import { ProblemCard } from '@/components/arena/ProblemCard';
 import { BattleTypeCard } from '@/components/arena/BattleTypeCard';
 import { LevelProgressBar } from '@/components/arena/LevelProgressBar';
 import { AICoachWidget } from '@/components/arena/AICoachWidget';
-import { arenaProblems, dsaBattles, topicFilters } from '@/data/arenaData';
+import { LeaderboardPanel } from '@/components/arena/LeaderboardPanel';
+import { arenaProblems, dsaBattles, topicFilters, globalLeaderboard } from '@/data/arenaData';
 import { userDSAStats } from '@/data/dsaData';
 
 export default function DSAArena() {
@@ -73,6 +74,10 @@ export default function DSAArena() {
             <TabsTrigger value="practice" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
               <Code className="w-4 h-4 mr-2" />
               Practice
+            </TabsTrigger>
+            <TabsTrigger value="leaderboard" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+              <Trophy className="w-4 h-4 mr-2" />
+              Leaderboard
             </TabsTrigger>
           </TabsList>
 
@@ -178,6 +183,11 @@ export default function DSAArena() {
                 />
               ))}
             </div>
+          </TabsContent>
+
+          {/* Leaderboard */}
+          <TabsContent value="leaderboard">
+            <LeaderboardPanel entries={globalLeaderboard} currentUserId="user-1" />
           </TabsContent>
         </Tabs>
       </main>
