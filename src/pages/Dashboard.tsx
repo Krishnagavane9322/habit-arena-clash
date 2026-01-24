@@ -14,6 +14,18 @@ const Dashboard = () => {
   const [activeTab, setActiveTab] = useState<"active" | "upcoming" | "completed">("active");
   const { user: currentUser, isLoading: isAuthLoading } = useAuthStore();
 
+  // Fetch live user data for up-to-date XP and stats
+  const { data: liveUserData } = useQuery({
+    queryKey: ['user-profile', currentUser?.id],
+    queryFn: async () => {
+      if (!currentUser?.id) return null;
+      const res = await api.get(`/users/profile/${currentUser.id}`);
+      return res.data.profile;
+    },
+    enabled: !!currentUser?.id,
+    refetchInterval: 10000, // Refetch every 10 seconds for live updates
+  });
+
   const { data: battles = [], isLoading: isBattlesLoading } = useQuery({
     queryKey: ['battles'],
     queryFn: async () => {
@@ -62,11 +74,13 @@ const Dashboard = () => {
        );
   }
 
-  // Handle potential missing properties in currentUser safely
-  const wins = (currentUser as any).wins || 0;
-  const losses = (currentUser as any).losses || 0;
-  const totalXp = (currentUser as any).xp || 0;
-  const streak = (currentUser as any).streak?.longest || 0;
+  // Use live data if available, fallback to authStore
+  const displayUser = liveUserData || currentUser;
+  const wins = (displayUser?.wins || displayUser?.statistics?.battlesWon) ?? 0;
+  const losses = (displayUser?.losses || displayUser?.statistics?.battlesLost) ?? 0;
+  const totalXp = displayUser?.xp ?? 0;
+  const streak = (displayUser?.streak?.longest || displayUser?.statistics?.bestStreak) ?? 0;
+
 
   return (
     <div className="min-h-screen bg-background">

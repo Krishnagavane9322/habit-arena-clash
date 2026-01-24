@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Flame, Trophy, Swords, Code, Filter, Search } from 'lucide-react';
+import { Flame, Trophy, Swords, Code, Filter, Search, Plus } from 'lucide-react';
 import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
 import { Button } from '@/components/ui/button';
@@ -11,6 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ProblemCard } from '@/components/arena/ProblemCard';
 import { BattleTypeCard } from '@/components/arena/BattleTypeCard';
+import { BattleCard } from '@/components/battle/BattleCard';
 import { LevelProgressBar } from '@/components/arena/LevelProgressBar';
 import { AICoachWidget } from '@/components/arena/AICoachWidget';
 import { LeaderboardPanel } from '@/components/arena/LeaderboardPanel';
@@ -22,10 +23,12 @@ import api from '@/lib/api';
 
 // Leaderboard Tab Component
 function LeaderboardTab({ userId }: { userId?: string }) {
+  const [timeFilter, setTimeFilter] = useState<'weekly' | 'monthly' | 'all-time'>('weekly');
+  
   const { data: leaderboardData, isLoading } = useQuery({
-    queryKey: ['dsa-leaderboard'],
+    queryKey: ['dsa-leaderboard', timeFilter],
     queryFn: async () => {
-      const res = await api.get('/dsa/leaderboard');
+      const res = await api.get(`/leaderboard?timeframe=${timeFilter}`);
       return res.data.leaderboard || [];
     }
   });
@@ -52,7 +55,14 @@ function LeaderboardTab({ userId }: { userId?: string }) {
     );
   }
 
-  return <LeaderboardPanel entries={leaderboardData} currentUserId={userId} />;
+  return (
+    <LeaderboardPanel 
+      entries={leaderboardData} 
+      currentUserId={userId} 
+      initialTimeFilter={timeFilter}
+      onTimeFilterChange={setTimeFilter}
+    />
+  );
 }
 
 
@@ -87,6 +97,20 @@ export default function DSAArena() {
     queryFn: async () => {
       const res = await api.get('/dsa/daily-challenge');
       return res.data.problem;
+    },
+    enabled: !!user
+  });
+
+  // Fetch battles
+  const { data: battlesData = [], isLoading: isBattlesLoading } = useQuery({
+    queryKey: ['dsa-battles'],
+    queryFn: async () => {
+      const res = await api.get('/battles/all');
+      // Filter to show only DSA/Coding battles
+      const allBattles = res.data || [];
+      return allBattles.filter((battle: any) => 
+        battle.category === 'dsa' || battle.category === 'coding'
+      );
     },
     enabled: !!user
   });
@@ -187,15 +211,46 @@ export default function DSAArena() {
 
           {/* Battles */}
           <TabsContent value="battles">
-            <div className="text-center py-16 card-gaming">
-              <Swords className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-              <h3 className="font-display text-xl font-bold text-foreground mb-2">
-                DSA Battles Coming Soon
-              </h3>
-              <p className="text-muted-foreground mb-6">
-                Compete with other players in real-time DSA challenges!
-              </p>
-            </div>
+            {isBattlesLoading ? (
+              <div className="text-center py-16">
+                <p className="text-muted-foreground">Loading battles...</p>
+              </div>
+            ) : battlesData && battlesData.length > 0 ? (
+              <div className="space-y-6">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="font-display text-xl font-bold text-foreground">
+                    Active DSA Battles
+                  </h3>
+                  <Link to="/create-battle">
+                    <Button>
+                      <Plus className="w-4 h-4 mr-2" />
+                      Create Battle
+                    </Button>
+                  </Link>
+                </div>
+                <div className="grid gap-4 md:grid-cols-2">
+                  {battlesData.map((battle: any) => (
+                    <BattleCard key={battle._id || battle.id} battle={battle} />
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <div className="text-center py-16 card-gaming">
+                <Swords className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
+                <h3 className="font-display text-xl font-bold text-foreground mb-2">
+                  No DSA Battles Yet
+                </h3>
+                <p className="text-muted-foreground mb-6">
+                  Create your first battle to compete with other players!
+                </p>
+                <Link to="/create-battle">
+                  <Button>
+                    <Plus className="w-4 h-4 mr-2" />
+                    Create Battle
+                  </Button>
+                </Link>
+              </div>
+            )}
           </TabsContent>
 
           {/* Practice */}

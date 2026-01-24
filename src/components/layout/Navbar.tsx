@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/authStore";
+import { NotificationBell } from "@/components/NotificationBell";
 
 export function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
@@ -75,6 +76,7 @@ export function Navbar() {
                   Create Battle
                 </Link>
                 <div className="flex items-center gap-4 ml-4">
+                  <NotificationBell />
                   <Link to="/profile" className="flex items-center gap-2 group">
                     <img 
                       src={user.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${user.username}`} 

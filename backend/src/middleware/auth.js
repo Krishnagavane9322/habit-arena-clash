@@ -1,0 +1,38 @@
+const jwt = require('jsonwebtoken');
+const config = require('../config/env');
+const { ApiError } = require('./error');
+const User = require('../models/User');
+
+const auth = async (req, res, next) => {
+  try {
+    let token;
+    if (req.headers.authorization && req.headers.authorization.startsWith('Bearer')) {
+      token = req.headers.authorization.split(' ')[1];
+    }
+
+    if (!token) {
+      throw new ApiError(401, 'Not authorized, no token');
+    }
+
+    const decoded = jwt.verify(token, config.jwt.secret);
+    const user = await User.findById(decoded.id);
+
+    if (!user) {
+      throw new ApiError(401, 'User not found');
+    }
+
+    req.user = user;
+    next();
+  } catch (error) {
+    // Handle JWT-specific errors
+    if (error.name === 'TokenExpiredError') {
+      next(new ApiError(401, 'Token expired, please login again'));
+    } else if (error.name === 'JsonWebTokenError') {
+      next(new ApiError(401, 'Invalid token'));
+    } else {
+      next(new ApiError(401, 'Not authorized, token failed'));
+    }
+  }
+};
+
+module.exports = auth;

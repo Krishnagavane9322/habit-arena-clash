@@ -22,6 +22,8 @@ import { getProblemById, codingLanguages } from '@/data/codingData';
 import { useCodingStore } from '@/stores/codingStore';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
+import { useAuthStore } from '@/stores/authStore';
+import { useQueryClient } from '@tanstack/react-query';
 
 const difficultyConfig = {
   Easy: { color: 'text-gaming-success', bg: 'bg-gaming-success/10', border: 'border-gaming-success/30' },
@@ -55,6 +57,9 @@ export default function CodingProblemPage() {
     resetProblemState,
   } = useCodingStore();
 
+  const { user } = useAuthStore();
+  const queryClient = useQueryClient();
+
   const problem = getProblemById(id || '');
 
   // Initialize code when problem or language changes
@@ -85,20 +90,108 @@ export default function CodingProblemPage() {
     setIsRunning(true);
     setTestResults([]);
     
-    // TODO: connect RUN_CODE backend
-    // Simulate running test cases
-    await new Promise(resolve => setTimeout(resolve, 1500));
+    if (!currentCode.trim()) {
+      toast({
+        title: "No code to run",
+        description: "Please write some code first",
+        variant: "destructive",
+      });
+      setIsRunning(false);
+      return;
+    }
     
-    const mockResults: TestResult[] = problem.testCases.map((tc, index) => ({
-      input: tc.input,
-      expected: tc.expected,
-      actual: index === 0 ? tc.expected : (Math.random() > 0.5 ? tc.expected : 'undefined'),
-      passed: index === 0 || Math.random() > 0.3,
-      executionTime: Math.floor(Math.random() * 50) + 5,
-    }));
-    
-    setTestResults(mockResults);
-    setIsRunning(false);
+    try {
+      const results: TestResult[] = [];
+      
+      for (const testCase of problem.testCases) {
+        const startTime = performance.now();
+        let actual: string;
+        let passed: boolean;
+        let error: string | undefined;
+        
+        try {
+          const func = new Function('...args', `
+            ${currentCode}
+            if (typeof solution === 'function') {
+              return solution(...args);
+            } else {
+              throw new Error('Function "solution" not found. Define a function named "solution".');
+            }
+          `);
+          
+          // Parse input - handle multi-line format (e.g., "[1,2,3]\n5")
+          let parsedInputs;
+          if (testCase.input.includes('\n')) {
+            // Multi-line: split and parse each line
+            const lines = testCase.input.split('\n');
+            parsedInputs = lines.map(line => {
+              try {
+                return JSON.parse(line);
+              } catch {
+                // Try parsing as number
+                const num = Number(line);
+                return isNaN(num) ? line : num;
+              }
+            });
+          } else {
+            // Single input
+            try {
+              parsedInputs = [JSON.parse(testCase.input)];
+            } catch {
+              parsedInputs = [testCase.input];
+            }
+          }
+          
+          const result = func(...parsedInputs);
+          actual = JSON.stringify(result);
+          passed = testCase.expected.trim() === actual.trim();
+          
+          if (!passed) {
+            error = `Expected: ${testCase.expected}, Got: ${actual}`;
+          }
+        } catch (err: any) {
+          actual = 'Error';
+          passed = false;
+          error = err.message || 'Runtime error';
+        }
+        
+        const endTime = performance.now();
+        results.push({
+          input: testCase.input,
+          expected: testCase.expected,
+          actual,
+          passed,
+          executionTime: Math.round(endTime - startTime),
+          error,
+        });
+      }
+      
+      setTestResults(results);
+      
+      const allPassed = results.every(r => r.passed);
+      if (allPassed) {
+        toast({
+          title: "✓ All test cases passed!",
+          description: "Click Submit to earn XP",
+          className: "bg-gaming-success/10 border-gaming-success/30",
+        });
+      } else {
+        const failedCount = results.filter(r => !r.passed).length;
+        toast({
+          title: `❌ ${failedCount} test case(s) failed`,
+          description: "Check results below",
+          variant: "destructive",
+        });
+      }
+    } catch (err: any) {
+      toast({
+        title: "Execution error",
+        description: err.message,
+        variant: "destructive",
+      });
+    } finally {
+      setIsRunning(false);
+    }
   };
 
   const handleSubmit = async () => {

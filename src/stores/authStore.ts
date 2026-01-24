@@ -23,6 +23,7 @@ interface AuthState {
   checkAuth: () => Promise<void>;
   forgotPassword: (email: string) => Promise<void>;
   resetPassword: (token: string, password: string) => Promise<void>;
+  setAuth: (user: User, token: string) => void;
 }
 
 export const useAuthStore = create<AuthState>((set) => ({
@@ -146,5 +147,11 @@ export const useAuthStore = create<AuthState>((set) => ({
           });
           throw error;
       }
+  },
+
+  setAuth: (user, token) => {
+    localStorage.setItem('token', token);
+    localStorage.setItem('loginTimestamp', Date.now().toString());
+    set({ user, token });
   }
 }));

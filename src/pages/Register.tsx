@@ -5,6 +5,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Swords, Mail, Lock, User, Eye, EyeOff, AtSign } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useGoogleLogin } from "@react-oauth/google";
+import { useAuthStore } from "@/stores/authStore";
+import api from "@/lib/api";
 
 const Register = () => {
   const [fullName, setFullName] = useState("");
@@ -13,24 +16,80 @@ const Register = () => {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const navigate = useNavigate();
   const { toast } = useToast();
+  const setAuth = useAuthStore((state) => state.setAuth);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
 
-    // TODO: Replace with backend API call
-    await new Promise((resolve) => setTimeout(resolve, 1000));
+    try {
+      const response = await api.post('/auth/register', {
+        name: fullName,
+        username,
+        email,
+        password
+      });
 
-    toast({
-      title: "Account created!",
-      description: "Welcome to the arena, warrior!",
-    });
-
-    setIsLoading(false);
-    navigate("/dashboard");
+      if (response.data.success) {
+        setAuth(response.data.user, response.data.token);
+        
+        toast({
+          title: "Account created!",
+          description: "Welcome to the arena, warrior!",
+        });
+        navigate("/dashboard");
+      }
+    } catch (error: any) {
+      toast({
+        title: "Registration failed",
+        description: error.response?.data?.message || "Something went wrong",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
   };
+
+  const handleGoogleSuccess = async (tokenResponse: any) => {
+    setIsGoogleLoading(true);
+    try {
+      const response = await api.post('/auth/google', {
+        token: tokenResponse.access_token
+      });
+
+      if (response.data.success) {
+        setAuth(response.data.user, response.data.token);
+        
+        toast({
+          title: "Welcome!",
+          description: "Successfully signed in with Google",
+        });
+        navigate("/dashboard");
+      }
+    } catch (error: any) {
+      toast({
+        title: "Google sign-in failed",
+        description: error.response?.data?.message || "Something went wrong",
+        variant: "destructive",
+      });
+    } finally {
+      setIsGoogleLoading(false);
+    }
+  };
+
+  const googleLogin = useGoogleLogin({
+    onSuccess: handleGoogleSuccess,
+    onError: () => {
+      toast({
+        title: "Google sign-in failed",
+        description: "Please try again",
+        variant: "destructive",
+      });
+    },
+  });
 
   return (
     <div className="min-h-screen flex items-center justify-center px-4 py-12 gradient-hero relative overflow-hidden">
@@ -138,7 +197,7 @@ const Register = () => {
             </div>
 
             {/* Submit */}
-            <Button type="submit" className="w-full" size="lg" disabled={isLoading}>
+            <Button type="submit" className="w-full" size="lg" disabled={isLoading || isGoogleLoading}>
               {isLoading ? "Creating Account..." : "Create Account"}
             </Button>
           </form>
@@ -153,8 +212,14 @@ const Register = () => {
             </div>
           </div>
 
-          {/* Google Register (UI only) */}
-          <Button variant="outline" className="w-full" size="lg">
+          {/* Google Register */}
+          <Button 
+            variant="outline" 
+            className="w-full" 
+            size="lg"
+            onClick={() => googleLogin()}
+            disabled={isLoading || isGoogleLoading}
+          >
             <svg className="w-5 h-5 mr-2" viewBox="0 0 24 24">
               <path
                 fill="currentColor"
@@ -173,7 +238,7 @@ const Register = () => {
                 d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
               />
             </svg>
-            Continue with Google
+            {isGoogleLoading ? "Signing in..." : "Continue with Google"}
           </Button>
 
           {/* Login Link */}

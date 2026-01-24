@@ -8,6 +8,7 @@ export interface TestResult {
   actual: string;
   passed: boolean;
   executionTime?: number;
+  error?: string;
 }
 
 interface TestCasePanelProps {
@@ -95,6 +96,13 @@ export function TestCasePanel({
             )}>
               {activeResult.actual || '(no output)'}
             </pre>
+            
+            {activeResult.error && (
+              <div className="mt-3 p-3 bg-destructive/10 border border-destructive/30 rounded-md">
+                <p className="text-xs font-semibold text-destructive mb-1">Error:</p>
+                <p className="text-sm text-destructive font-mono whitespace-pre-wrap">{activeResult.error}</p>
+              </div>
+            )}
             
             {activeResult.executionTime && (
               <p className="text-xs text-muted-foreground mt-2">

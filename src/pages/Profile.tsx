@@ -7,11 +7,14 @@ import { Trophy, Target, Swords, Calendar, Edit2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useQuery } from "@tanstack/react-query";
 import api from "@/lib/api";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { EditProfileDialog } from "@/components/profile/EditProfileDialog";
+import { FriendsPanel } from "@/components/social/FriendsPanel";
 
 const Profile = () => {
   const { user: currentUser } = useAuthStore();
+  const [activeTab, setActiveTab] = useState<'overview' | 'friends'>('overview');
 
   const { data: profileData, isLoading, error } = useQuery({
     queryKey: ['profile', currentUser?.id],
@@ -107,8 +110,30 @@ const Profile = () => {
             </div>
           </div>
 
-          {/* Stats Grid */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+          {/* Tabs */}
+          <div className="flex gap-4 mb-6 border-b border-border">
+            <button
+              onClick={() => setActiveTab('overview')}
+              className={`pb-3 px-1 font-display text-lg uppercase tracking-wider transition-colors relative ${
+                activeTab === 'overview' ? 'text-primary border-b-2 border-primary' : 'text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              Overview
+            </button>
+            <button
+              onClick={() => setActiveTab('friends')}
+              className={`pb-3 px-1 font-display text-lg uppercase tracking-wider transition-colors relative ${
+                activeTab === 'friends' ? 'text-primary border-b-2 border-primary' : 'text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              Friends
+            </button>
+          </div>
+
+          {activeTab === 'overview' ? (
+            <>
+              {/* Stats Grid */}
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
             {[
               { icon: Swords, label: "Battles Joined", value: stats.battlesJoined, color: "text-primary" },
               { icon: Trophy, label: "Battles Won", value: stats.battlesWon, color: "text-xp" },
@@ -192,6 +217,10 @@ const Profile = () => {
               <p className="text-center text-muted-foreground py-8">No achievements yet. Start battling to earn badges!</p>
             )}
           </motion.div>
+            </>
+          ) : (
+            <FriendsPanel />
+          )}
         </motion.div>
       </main>
 

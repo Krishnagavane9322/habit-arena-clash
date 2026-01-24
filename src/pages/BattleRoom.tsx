@@ -5,13 +5,14 @@ import { Navbar } from "@/components/layout/Navbar";
 import { CheckInModal } from "@/components/battle/CheckInModal";
 import { AddProblemModal } from "@/components/battle/AddProblemModal";
 import { Button } from "@/components/ui/button";
-import { Calendar, Users, CheckCircle, Swords, Plus, Trash2, Code } from "lucide-react";
+import { Calendar, Users, CheckCircle, Swords, Plus, Trash2, Code, Clock } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuthStore } from "@/stores/authStore";
 import api from "@/lib/api";
 import { Badge } from "@/components/ui/badge";
 import { Link } from "react-router-dom";
+import { BattlePowerups } from "@/components/battle/BattlePowerups";
 
 const BattleRoom = () => {
   const { id } = useParams();
@@ -251,6 +252,16 @@ const BattleRoom = () => {
                   {isDeleting ? "Deleting..." : "Delete Battle"}
                 </Button>
               )}
+
+              {/* Power-ups Section */}
+              {isParticipant && (
+                <div className="mt-6 pt-6 border-t border-border">
+                  <BattlePowerups 
+                    battleId={id!} 
+                    className="shadow-none border-0 p-0 mb-0 bg-transparent" 
+                  />
+                </div>
+              )}
             </div>
           </motion.div>
 
@@ -327,14 +338,28 @@ const BattleRoom = () => {
                 
                 {/* Battle Status Message */}
                 {battle.status === 'upcoming' && (
-                  <div className="mb-4 p-4 bg-secondary/20 border border-secondary rounded-lg">
-                    <p className="text-sm text-foreground font-semibold">
-                      🔒 Problems are locked until the battle starts
-                    </p>
-                    <p className="text-xs text-muted-foreground mt-1">
-                      Battle starts: {new Date(battle.startDate).toLocaleString()}
-                    </p>
-                  </div>
+                  <>
+                    <div className="mb-4 p-4 bg-secondary/20 border border-secondary rounded-lg">
+                      <p className="text-sm text-foreground font-semibold">
+                        🔒 Problems are locked until the battle starts
+                      </p>
+                      <p className="text-sm text-muted-foreground">
+                        {new Date(battle.startDate).toLocaleDateString()} - {new Date(battle.endDate).toLocaleDateString()}
+                      </p>
+                    </div>
+                    
+                    {battle.registrationDeadline && (
+                      <div className="flex items-center gap-2 mb-4">
+                        <Clock className="w-4 h-4 text-muted-foreground" />
+                        <div>
+                          <p className="text-xs text-muted-foreground">Registration Closes</p>
+                          <p className="text-sm font-medium">
+                            {new Date(battle.registrationDeadline).toLocaleString()}
+                          </p>
+                        </div>
+                      </div>
+                    )}
+                  </>
                 )}
                 
                 <div className="space-y-3">

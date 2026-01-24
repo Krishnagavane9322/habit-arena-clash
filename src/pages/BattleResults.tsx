@@ -3,32 +3,35 @@ import { motion } from "framer-motion";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { Button } from "@/components/ui/button";
-import { mockBattles, currentUser } from "@/data/mockData";
 import { Trophy, Flame, Target, Share2, ArrowRight, Medal, Zap } from "lucide-react";
 import Confetti from "@/components/effects/Confetti";
+import { useQuery } from "@tanstack/react-query";
+import api from "@/lib/api";
+import { useAuthStore } from "@/stores/authStore";
 
 const BattleResults = () => {
   const { id } = useParams();
+  const { user: currentUser } = useAuthStore();
   
-  // Find battle from mock data
-  const battle = mockBattles.find((b) => b.id === id) || mockBattles[0];
+  // Fetch battle results from backend
+  const { data, isLoading, error } = useQuery({
+    queryKey: ['battle-results', id],
+    queryFn: async () => {
+      const response = await api.get(`/battles/${id}/results`);
+      return response.data;
+    },
+    enabled: !!id,
+  });
 
-  // Sort participants by XP for leaderboard
-  const sortedParticipants = [...battle.participants].sort((a, b) => b.xp - a.xp);
-  
-  const winner = sortedParticipants[0];
-  const mvp = sortedParticipants.reduce((prev, curr) => 
-    curr.xp > prev.xp ? curr : prev
-  );
-  const longestStreakPlayer = sortedParticipants.reduce((prev, curr) => 
-    curr.longestStreak > prev.longestStreak ? curr : prev
-  );
+  if (isLoading) {
+    return <div className="min-h-screen flex items-center justify-center">Loading results...</div>;
+  }
 
-  const awards = [
-    { title: "Winner", player: winner, icon: Trophy, color: "text-xp" },
-    { title: "MVP", player: mvp, icon: Medal, color: "text-primary" },
-    { title: "Longest Streak", player: longestStreakPlayer, icon: Flame, color: "text-streak" },
-  ];
+  if (error || !data) {
+    return <div className="min-h-screen flex items-center justify-center">Error loading battle results</div>;
+  }
+
+  const { battle, awards, leaderboard } = data;
 
   return (
     <div className="min-h-screen bg-background relative overflow-hidden">
@@ -61,7 +64,11 @@ const BattleResults = () => {
 
           {/* Awards */}
           <div className="grid md:grid-cols-3 gap-6 mb-12">
-            {awards.map((award, i) => (
+            {[
+              { title: "Winner", player: awards.winner, icon: Trophy, color: "text-xp" },
+              { title: "MVP", player: awards.mvp, icon: Medal, color: "text-primary" },
+              { title: "Longest Streak", player: awards.longestStreak, icon: Flame, color: "text-streak" },
+            ].filter(award => award.player).map((award, i) => (
               <motion.div
                 key={award.title}
                 initial={{ opacity: 0, y: 20 }}
@@ -85,7 +92,7 @@ const BattleResults = () => {
                   <p className="text-sm text-xp">{award.player.xp} XP</p>
                 )}
                 {award.title === "Longest Streak" && (
-                  <p className="text-sm text-streak">{award.player.longestStreak} days</p>
+                  <p className="text-sm text-streak">{award.player.streak} days</p>
                 )}
               </motion.div>
             ))}
@@ -104,14 +111,14 @@ const BattleResults = () => {
               </h2>
             </div>
             <div className="divide-y divide-border">
-              {sortedParticipants.map((participant, index) => (
+              {leaderboard.map((participant, index) => (
                 <motion.div
                   key={participant.id}
                   initial={{ opacity: 0, x: -20 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: 0.6 + index * 0.05 }}
                   className={`flex items-center gap-4 p-4 ${
-                    participant.odiserId === currentUser.id ? "bg-primary/5" : ""
+                    participant.userId === currentUser?.id ? "bg-primary/5" : ""
                   }`}
                 >
                   {/* Rank */}
@@ -138,7 +145,7 @@ const BattleResults = () => {
                         <span className="font-semibold text-foreground">
                           {participant.username}
                         </span>
-                        {participant.odiserId === currentUser.id && (
+                        {participant.userId === currentUser?.id && (
                           <span className="text-xs px-1.5 py-0.5 bg-primary/20 text-primary rounded">
                             You
                           </span>

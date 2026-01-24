@@ -1,20 +1,25 @@
 import { useState, useRef, useEffect } from "react";
-import { ChatMessage } from "@/data/mockData";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Send, Bell } from "lucide-react";
+import { Send, Wifi, WifiOff } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useSocket } from "@/hooks/useSocket";
+import { useAuthStore } from "@/stores/authStore";
 
 interface BattleChatProps {
-  messages: ChatMessage[];
-  onSendMessage: (message: string) => void;
-  onPingPlayer: () => void;
+  battleId: string;
   className?: string;
 }
 
-export function BattleChat({ messages, onSendMessage, onPingPlayer, className }: BattleChatProps) {
+export function BattleChat({ battleId, className }: BattleChatProps) {
+  const { user } = useAuthStore();
   const [newMessage, setNewMessage] = useState("");
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  
+  const { messages, sendMessage, isConnected } = useSocket(
+    battleId,
+    user?.id || ''
+  );
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -23,7 +28,7 @@ export function BattleChat({ messages, onSendMessage, onPingPlayer, className }:
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (newMessage.trim()) {
-      onSendMessage(newMessage);
+      sendMessage(newMessage);
       setNewMessage("");
     }
   };
@@ -42,55 +47,65 @@ export function BattleChat({ messages, onSendMessage, onPingPlayer, className }:
         <h3 className="font-display text-sm uppercase tracking-wider text-foreground">
           Battle Chat
         </h3>
-        <Button variant="outline" size="sm" onClick={onPingPlayer}>
-          <Bell className="w-4 h-4 mr-1" />
-          Ping Inactive
-        </Button>
+        <div className="flex items-center gap-2">
+          {isConnected ? (
+            <div className="flex items-center gap-1 text-xs text-gaming-success">
+              <Wifi className="w-3 h-3" />
+              <span>Connected</span>
+            </div>
+          ) : (
+            <div className="flex items-center gap-1 text-xs text-muted-foreground">
+              <WifiOff className="w-3 h-3" />
+              <span>Connecting...</span>
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Messages */}
       <div className="flex-1 overflow-y-auto p-4 space-y-4">
-        {messages.map((msg) => (
-          <div
-            key={msg.id}
-            className={cn(
-              "flex gap-3",
-              msg.type === "system" && "justify-center"
-            )}
-          >
-            {msg.type === "system" ? (
-              <div className="px-3 py-1.5 bg-destructive/20 text-destructive text-xs rounded-full font-medium">
-                {msg.message}
-              </div>
-            ) : (
-              <>
-                <img
-                  src={msg.avatar}
-                  alt={msg.username}
-                  className="w-8 h-8 rounded-full border border-border"
-                />
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-baseline gap-2">
-                    <span className="font-semibold text-sm text-foreground">
-                      {msg.username}
-                    </span>
-                    <span className="text-xs text-muted-foreground">
-                      {formatTime(msg.timestamp)}
-                    </span>
-                  </div>
-                  <p
-                    className={cn(
-                      "text-sm",
-                      msg.type === "ping" ? "text-xp" : "text-muted-foreground"
-                    )}
-                  >
-                    {msg.message}
-                  </p>
-                </div>
-              </>
-            )}
+        {messages.length === 0 ? (
+          <div className="text-center text-muted-foreground text-sm py-8">
+            No messages yet. Start the conversation!
           </div>
-        ))}
+        ) : (
+          messages.map((msg) => (
+            <div
+              key={msg._id}
+              className={cn(
+                "flex gap-3",
+                msg.type === "system" && "justify-center"
+              )}
+            >
+              {msg.type === "system" ? (
+                <div className="px-3 py-1.5 bg-muted/50 text-muted-foreground text-xs rounded-full font-medium">
+                  {msg.message}
+                </div>
+              ) : (
+                <>
+                  <img
+                    src={msg.user.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${msg.user.username}`}
+                    alt={msg.user.username}
+                    className="w-8 h-8 rounded-full border border-border flex-shrink-0"
+                  />
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-baseline gap-2">
+                      <span className="font-semibold text-sm text-foreground">
+                        {msg.user.username}
+                      </span>
+                      <span className="text-xs text-muted-foreground">
+                        {formatTime(msg.createdAt)}
+                      </span>
+                    </div>
+                    <p className="text-sm text-muted-foreground break-words">
+                      {msg.message}
+                    </p>
+                  </div>
+                </>
+              )}
+            </div>
+          ))
+        )}
         <div ref={messagesEndRef} />
       </div>
 
@@ -100,10 +115,16 @@ export function BattleChat({ messages, onSendMessage, onPingPlayer, className }:
           <Input
             value={newMessage}
             onChange={(e) => setNewMessage(e.target.value)}
-            placeholder="Type a message..."
+            placeholder={isConnected ? "Type a message..." : "Connecting..."}
             className="flex-1"
+            disabled={!isConnected}
+            maxLength={500}
           />
-          <Button type="submit" size="icon" disabled={!newMessage.trim()}>
+          <Button 
+            type="submit" 
+            size="icon" 
+            disabled={!newMessage.trim() || !isConnected}
+          >
             <Send className="w-4 h-4" />
           </Button>
         </div>

@@ -1,0 +1,69 @@
+const catchAsync = require('../utils/catchAsync');
+const User = require('../models/User');
+
+const getLeaderboard = catchAsync(async (req, res) => {
+    const { timeframe = 'all-time' } = req.query;
+    
+    let dateFilter = {};
+    const now = new Date();
+    
+    if (timeframe === 'weekly') {
+        const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+        dateFilter = { updatedAt: { $gte: weekAgo } };
+    } else if (timeframe === 'monthly') {
+        const monthAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+        dateFilter = { updatedAt: { $gte: monthAgo } };
+    }
+    
+    // Get users sorted by XP with optional date filter
+    const users = await User.find(dateFilter)
+        .sort({ xp: -1 })
+        .limit(100)
+        .select('username avatar xp level wins losses streak dsaSolved statistics')
+        .lean();
+    
+    // Format for leaderboard
+    const leaderboard = users.map((user, index) => ({
+        rank: index + 1,
+        previousRank: index + 1, // TODO: Track rank changes
+        userId: user._id.toString(),
+        username: user.username,
+        avatar: user.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${user.username}`,
+        level: user.level || 1,
+        totalXp: user.xp || 0,
+        problemsSolved: user.dsaSolved?.length || 0,
+        battlesWon: user.wins || user.statistics?.battlesWon || 0,
+        winStreak: user.streak?.longest || user.statistics?.bestStreak || 0,
+        badges: [],
+    }));
+    
+    res.json({ leaderboard });
+});
+
+const getGlobalLeaderboard = catchAsync(async (req, res) => {
+    const users = await User.find({}).sort({ xp: -1 }).limit(20).select('username xp level');
+    res.json(users);
+});
+
+const getDSALeaderboard = catchAsync(async (req, res) => {
+    // Sort by Number of DSA solved
+    const users = await User.aggregate([
+        { $project: { username: 1, xp: 1, dsaCount: { $size: "$dsaSolved" } } },
+        { $sort: { dsaCount: -1 } },
+        { $limit: 20 }
+    ]);
+    res.json(users);
+});
+
+const getHabitLeaderboard = catchAsync(async (req, res) => {
+     // Sort by Longest Streak
+     const users = await User.find({}).sort({ "streak.longest": -1 }).limit(20).select('username streak');
+     res.json(users);
+});
+
+module.exports = {
+    getLeaderboard,
+    getGlobalLeaderboard,
+    getDSALeaderboard,
+    getHabitLeaderboard
+};

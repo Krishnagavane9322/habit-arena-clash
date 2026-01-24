@@ -22,6 +22,7 @@ import CodingHome from "./pages/CodingHome";
 import CodingLanguageList from "./pages/CodingLanguageList";
 import CodingProblemPage from "./pages/CodingProblemPage";
 import BrowseBattles from "./pages/BrowseBattles";
+import PowerUpsShop from "./pages/PowerUpsShop";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -51,6 +52,7 @@ const App = () => {
               <Route path="/battle/:id" element={<BattleRoom />} />
               <Route path="/battle/:id/results" element={<BattleResults />} />
               <Route path="/profile" element={<Profile />} />
+              <Route path="/powerups" element={<PowerUpsShop />} />
               <Route path="/dsa" element={<DSAArena />} />
               <Route path="/dsa-arena" element={<DSAArena />} />
               <Route path="/dsa-arena/problem/:id" element={<DSAProblemPage />} />

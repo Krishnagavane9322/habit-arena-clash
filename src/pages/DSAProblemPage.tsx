@@ -11,7 +11,9 @@ import { CodeEditor } from '@/components/ide/CodeEditor';
 import { AIFeedbackPanel } from '@/components/arena/AIFeedbackPanel';
 import { ShareResultModal } from '@/components/arena/ShareResultModal';
 import Confetti from '@/components/effects/Confetti';
-import { arenaProblems, mockAIFeedback } from '@/data/arenaData';
+import { useQuery, useMutation } from '@tanstack/react-query';
+import api from '@/lib/api';
+import type { ArenaProblem, AIFeedback } from '@/data/arenaData';
 import { toast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 
@@ -20,14 +22,49 @@ type TestResult = { input: string; expected: string; actual: string; passed: boo
 export default function DSAProblemPage() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const problem = arenaProblems.find(p => p.id === id) || arenaProblems[0];
+  
+  // Fetch problem from backend
+  const { data: problem, isLoading, error } = useQuery({
+    queryKey: ['dsa-problem', id],
+    queryFn: async () => {
+      const response = await api.get(`/dsa/problems/${id}`);
+      return response.data as ArenaProblem;
+    },
+    enabled: !!id,
+  });
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Navbar />
+        <div className="container mx-auto px-4 pt-24 flex items-center justify-center">
+          <p className="text-muted-foreground">Loading problem...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error || !problem) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Navbar />
+        <div className="container mx-auto px-4 pt-24 flex items-center justify-center">
+          <p className="text-destructive">Error loading problem. Please try again.</p>
+        </div>
+      </div>
+    );
+  }
+
+  return <DSAProblemContent problem={problem} navigate={navigate} />;
+}
+
+function DSAProblemContent({ problem, navigate }: { problem: ArenaProblem; navigate: any }) {
 
   const [language, setLanguage] = useState<'javascript' | 'python' | 'cpp' | 'java'>('javascript');
   const [code, setCode] = useState(problem.starterCode[language]);
-  const [isRunning, setIsRunning] = useState(false);
   const [testResults, setTestResults] = useState<TestResult[]>([]);
   const [showHints, setShowHints] = useState(false);
-  const [aiFeedback, setAiFeedback] = useState<typeof mockAIFeedback | null>(null);
+  const [aiFeedback, setAiFeedback] = useState<AIFeedback | null>(null);
   const [showConfetti, setShowConfetti] = useState(false);
   const [showShare, setShowShare] = useState(false);
   const [activeTab, setActiveTab] = useState('description');
@@ -37,48 +74,78 @@ export default function DSAProblemPage() {
     setCode(problem.starterCode[lang]);
   };
 
-  const runCode = () => {
-    setIsRunning(true);
-    setTestResults([]);
-    
-    setTimeout(() => {
-      const results: TestResult[] = problem.testCases.filter(tc => !tc.isHidden).map(tc => ({
-        input: tc.input,
-        expected: tc.expected,
-        actual: tc.expected,
-        passed: Math.random() > 0.3
-      }));
-      setTestResults(results);
-      setIsRunning(false);
+  // Mutation for running code (test cases only)
+  const runMutation = useMutation({
+    mutationFn: async () => {
+      const response = await api.post(`/dsa/problems/${problem.id}/submit`, {
+        code,
+        language,
+        testOnly: true
+      });
+      return response.data;
+    },
+    onSuccess: (data) => {
+      setTestResults(data.testResults || []);
       setActiveTab('testcases');
-    }, 1500);
+      toast({ 
+        title: data.allPassed ? "✅ All tests passed!" : "⚠️ Some tests failed",
+        description: `${data.passedCount}/${data.totalCount} test cases passed`
+      });
+    },
+    onError: (error: any) => {
+      toast({ 
+        title: "Error running code", 
+        description: error.response?.data?.message || "Please try again",
+        variant: "destructive" 
+      });
+    }
+  });
+
+  // Mutation for submitting code (full submission)
+  const submitMutation = useMutation({
+    mutationFn: async () => {
+      const response = await api.post(`/dsa/problems/${problem.id}/submit`, {
+        code,
+        language,
+        testOnly: false
+      });
+      return response.data;
+    },
+    onSuccess: (data) => {
+      setTestResults(data.testResults || []);
+      setAiFeedback(data.aiFeedback || null);
+      setActiveTab('testcases');
+
+      if (data.allPassed) {
+        setShowConfetti(true);
+        toast({ title: "🎉 Problem Solved!", description: `+${data.xpEarned || problem.xpReward} XP earned!` });
+        setTimeout(() => setShowShare(true), 1500);
+      } else {
+        toast({ 
+          title: "❌ Some tests failed", 
+          description: `${data.passedCount}/${data.totalCount} test cases passed`,
+          variant: "destructive" 
+        });
+      }
+    },
+    onError: (error: any) => {
+      toast({ 
+        title: "Error submitting code", 
+        description: error.response?.data?.message || "Please try again",
+        variant: "destructive" 
+      });
+    }
+  });
+
+  const runCode = () => {
+    runMutation.mutate();
   };
 
   const submitCode = () => {
-    setIsRunning(true);
-    
-    setTimeout(() => {
-      const allPassed = Math.random() > 0.4;
-      const results: TestResult[] = problem.testCases.map(tc => ({
-        input: tc.input,
-        expected: tc.expected,
-        actual: tc.expected,
-        passed: allPassed
-      }));
-      setTestResults(results);
-      setAiFeedback(mockAIFeedback);
-      setIsRunning(false);
-      setActiveTab('testcases');
-
-      if (allPassed) {
-        setShowConfetti(true);
-        toast({ title: "🎉 Problem Solved!", description: `+${problem.xpReward} XP earned!` });
-        setTimeout(() => setShowShare(true), 1500);
-      } else {
-        toast({ title: "❌ Some tests failed", description: "Check the results and try again.", variant: "destructive" });
-      }
-    }, 2000);
+    submitMutation.mutate();
   };
+
+  const isRunning = runMutation.isPending || submitMutation.isPending;
 
   const difficultyColors = {
     easy: 'bg-gaming-success/20 text-gaming-success',

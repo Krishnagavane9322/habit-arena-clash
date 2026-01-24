@@ -12,14 +12,34 @@ import { codingLanguages, topicFilters } from '@/data/codingData';
 import { cn } from '@/lib/utils';
 import { useQuery } from '@tanstack/react-query';
 import api from '@/lib/api';
+import { useAuthStore } from '@/stores/authStore';
 
 export default function CodingLanguageList() {
   const { language } = useParams<{ language: string }>();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedDifficulty, setSelectedDifficulty] = useState<string | null>(null);
   const [selectedTopic, setSelectedTopic] = useState<string | null>(null);
+  const { user } = useAuthStore();
 
   const languageInfo = codingLanguages.find(l => l.id === language);
+  
+  // Fetch user's solved problems
+  const { data: userData } = useQuery({
+    queryKey: ['user-profile', user?.id],
+    queryFn: async () => {
+      if (!user?.id) return null;
+      const res = await api.get(`/users/profile/${user.id}`);
+      return res.data.profile;
+    },
+    enabled: !!user?.id
+  });
+  
+  const solvedProblemIds = useMemo(() => {
+    if (!userData?.dsaSolved) return [];
+    return userData.dsaSolved.map((s: any) => 
+      typeof s.problemId === 'string' ? s.problemId : s.problemId?.toString()
+    );
+  }, [userData]);
   
   // Fetch problems from API
   const { data: problemsData = [], isLoading } = useQuery({
@@ -39,17 +59,31 @@ export default function CodingLanguageList() {
         if (apiProblems.length === 0) {
           const { getAllProblems } = await import('@/data/codingData');
           const mockProblems = getAllProblems();
-          // Filter mock problems by language
-          return mockProblems.filter((p: any) => p.language === language);
+          // Filter mock problems by language and mark as solved
+          return mockProblems
+            .filter((p: any) => p.language === language)
+            .map((p: any) => ({
+              ...p,
+              isSolved: solvedProblemIds.includes(p.id)
+            }));
         }
         
-        return apiProblems;
+        // Mark API problems as solved
+        return apiProblems.map((p: any) => ({
+          ...p,
+          isSolved: solvedProblemIds.includes(p.id || p._id?.toString())
+        }));
       } catch (error) {
         console.error('API error, falling back to mock data:', error);
         // Fallback to mock data on error
         const { getAllProblems } = await import('@/data/codingData');
         const mockProblems = getAllProblems();
-        return mockProblems.filter((p: any) => p.language === language);
+        return mockProblems
+          .filter((p: any) => p.language === language)
+          .map((p: any) => ({
+            ...p,
+            isSolved: solvedProblemIds.includes(p.id)
+          }));
       }
     },
     enabled: !!language

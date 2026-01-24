@@ -30,7 +30,7 @@ const CreateBattle = () => {
 
   const [formData, setFormData] = useState({
     name: "",
-    category: "Coding",
+    category: "habit" as 'habit' | 'dsa' | 'coding',
     description: "",
     startDate: "",
     registrationDeadline: "",
@@ -60,6 +60,7 @@ const CreateBattle = () => {
     try {
       const battleData = {
         name: formData.name,
+        category: formData.category,
         description: formData.description || `${formData.category} challenge`,
         startDate: formData.startDate,
         registrationDeadline: formData.registrationDeadline || formData.startDate,
@@ -119,32 +120,48 @@ const CreateBattle = () => {
                 <Input
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  placeholder="e.g., 100 Days of Code"
+                  placeholder="e.g., 30-Day Fitness Challenge"
+                  className="bg-background"
                   required
                 />
               </div>
 
-              {/* Category */}
+              {/* Battle Category */}
               <div className="card-gaming p-6">
-                <label className="block text-sm font-medium text-foreground mb-4">
-                  Habit Category
+                <label className="block text-sm font-medium text-foreground mb-2">
+                  Battle Type
                 </label>
-                <div className="grid grid-cols-3 md:grid-cols-6 gap-3">
-                  {categories.map((cat) => (
-                    <button
-                      key={cat.id}
-                      type="button"
-                      onClick={() => setFormData({ ...formData, category: cat.id })}
-                      className={`p-4 rounded-lg border-2 transition-all ${
-                        formData.category === cat.id
-                          ? "border-primary bg-primary/10"
-                          : "border-border hover:border-primary/50"
-                      }`}
-                    >
-                      <div className="text-2xl mb-1">{cat.emoji}</div>
-                      <div className="text-xs font-medium text-foreground">{cat.label}</div>
-                    </button>
-                  ))}
+                <div className="grid grid-cols-2 gap-4">
+                  <button
+                    type="button"
+                    onClick={() => setFormData({ ...formData, category: 'habit' })}
+                    className={`p-4 rounded-lg border-2 transition-all ${
+                      formData.category === 'habit'
+                        ? 'border-primary bg-primary/10'
+                        : 'border-border hover:border-primary/50'
+                    }`}
+                  >
+                    <div className="text-2xl mb-2">🎯</div>
+                    <div className="font-semibold">Habit Battle</div>
+                    <div className="text-xs text-muted-foreground mt-1">
+                      Track daily habits
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFormData({ ...formData, category: 'dsa' })}
+                    className={`p-4 rounded-lg border-2 transition-all ${
+                      formData.category === 'dsa' || formData.category === 'coding'
+                        ? 'border-primary bg-primary/10'
+                        : 'border-border hover:border-primary/50'
+                    }`}
+                  >
+                    <div className="text-2xl mb-2">💻</div>
+                    <div className="font-semibold">DSA Battle</div>
+                    <div className="text-xs text-muted-foreground mt-1">
+                      Solve coding problems
+                    </div>
+                  </button>
                 </div>
               </div>
 

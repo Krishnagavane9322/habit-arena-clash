@@ -4,11 +4,32 @@ import { Button } from "@/components/ui/button";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { BattleCard } from "@/components/battle/BattleCard";
-import { mockBattles, platformStats } from "@/data/mockData";
 import { Swords, Target, Trophy, Users, Flame, Zap, ArrowRight, CheckCircle } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import api from "@/lib/api";
 
 const Index = () => {
-  const featuredBattles = mockBattles.filter(b => b.status === "active" || b.status === "upcoming").slice(0, 3);
+  // Fetch platform statistics
+  const { data: platformStats } = useQuery({
+    queryKey: ['platform-stats'],
+    queryFn: async () => {
+      const response = await api.get('/stats/platform');
+      return response.data;
+    },
+    staleTime: 60000, // Cache for 1 minute
+  });
+
+  // Fetch featured battles (active and upcoming, public only)
+  const { data: battles = [] } = useQuery({
+    queryKey: ['featured-battles'],
+    queryFn: async () => {
+      const response = await api.get('/battles?status=active,upcoming&isPublic=true&limit=3');
+      return response.data;
+    },
+    staleTime: 30000, // Cache for 30 seconds
+  });
+
+  const featuredBattles = battles.slice(0, 3);
 
   return (
     <div className="min-h-screen bg-background">
@@ -80,16 +101,16 @@ const Index = () => {
 
             {/* Stats */}
             <motion.div
-              initial={{ opacity: 0, y: 20 }}
+              initial={{ opacity: 1, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.4 }}
               className="grid grid-cols-2 md:grid-cols-4 gap-6 mt-16 max-w-3xl mx-auto"
             >
               {[
-                { value: `${(platformStats.totalUsers / 1000).toFixed(1)}K+`, label: "Warriors" },
-                { value: `${(platformStats.totalBattles / 1000).toFixed(1)}K+`, label: "Battles" },
-                { value: `${(platformStats.totalCheckIns / 1000).toFixed(0)}K+`, label: "Check-ins" },
-                { value: `${platformStats.longestStreak}`, label: "Day Streak Record" },
+                { value: platformStats ? `${(platformStats.totalUsers / 1000).toFixed(1)}K+` : "...", label: "Warriors" },
+                { value: platformStats ? `${(platformStats.totalBattles / 1000).toFixed(1)}K+` : "...", label: "Battles" },
+                { value: platformStats ? `${(platformStats.totalCheckIns / 1000).toFixed(0)}K+` : "...", label: "Check-ins" },
+                { value: platformStats ? `${platformStats.longestStreak}` : "...", label: "Day Streak Record" },
               ].map((stat, i) => (
                 <div key={i} className="text-center">
                   <p className="font-display text-2xl md:text-3xl font-bold text-primary">{stat.value}</p>

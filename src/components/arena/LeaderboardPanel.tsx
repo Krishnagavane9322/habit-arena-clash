@@ -25,10 +25,23 @@ interface LeaderboardPanelProps {
   entries: LeaderboardEntry[];
   currentUserId?: string;
   compact?: boolean;
+  onTimeFilterChange?: (filter: 'weekly' | 'monthly' | 'all-time') => void;
+  initialTimeFilter?: 'weekly' | 'monthly' | 'all-time';
 }
 
-export function LeaderboardPanel({ entries, currentUserId = 'user-1', compact = false }: LeaderboardPanelProps) {
-  const [timeFilter, setTimeFilter] = useState<'weekly' | 'monthly' | 'all-time'>('weekly');
+export function LeaderboardPanel({ 
+  entries, 
+  currentUserId = 'user-1', 
+  compact = false,
+  onTimeFilterChange,
+  initialTimeFilter = 'weekly'
+}: LeaderboardPanelProps) {
+  const [timeFilter, setTimeFilter] = useState<'weekly' | 'monthly' | 'all-time'>(initialTimeFilter);
+
+  const handleTimeFilterChange = (newFilter: 'weekly' | 'monthly' | 'all-time') => {
+    setTimeFilter(newFilter);
+    onTimeFilterChange?.(newFilter);
+  };
 
   const getRankIcon = (rank: number) => {
     switch (rank) {
@@ -87,7 +100,7 @@ export function LeaderboardPanel({ entries, currentUserId = 'user-1', compact = 
             <Trophy className="w-5 h-5 text-gaming-xp" />
             <h3 className="font-display font-bold text-foreground">Leaderboard</h3>
           </div>
-          <Tabs value={timeFilter} onValueChange={(v) => setTimeFilter(v as typeof timeFilter)}>
+          <Tabs value={timeFilter} onValueChange={(v) => handleTimeFilterChange(v as typeof timeFilter)}>
             <TabsList className="h-7 p-0.5">
               <TabsTrigger value="weekly" className="text-xs px-2 h-6">Week</TabsTrigger>
               <TabsTrigger value="monthly" className="text-xs px-2 h-6">Month</TabsTrigger>
@@ -139,7 +152,7 @@ export function LeaderboardPanel({ entries, currentUserId = 'user-1', compact = 
             <p className="text-sm text-muted-foreground">Top DSA Arena performers</p>
           </div>
         </div>
-        <Tabs value={timeFilter} onValueChange={(v) => setTimeFilter(v as typeof timeFilter)}>
+        <Tabs value={timeFilter} onValueChange={(v) => handleTimeFilterChange(v as typeof timeFilter)}>
           <TabsList>
             <TabsTrigger value="weekly" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
               This Week
