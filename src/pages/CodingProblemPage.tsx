@@ -105,40 +105,60 @@ export default function CodingProblemPage() {
     setIsSubmitting(true);
     setTestResults([]);
     
-    // TODO: connect SUBMIT_CODE backend
-    // Simulate submission
-    await new Promise(resolve => setTimeout(resolve, 2000));
-    
-    // Mock: 70% chance of success
-    const success = Math.random() > 0.3;
-    
-    const mockResults: TestResult[] = problem.testCases.map((tc) => ({
-      input: tc.input,
-      expected: tc.expected,
-      actual: success ? tc.expected : 'Error',
-      passed: success,
-      executionTime: Math.floor(Math.random() * 30) + 2,
-    }));
-    
-    setTestResults(mockResults);
-    setIsSubmitting(false);
-    
-    if (success) {
-      setSubmissionStatus('success');
-      triggerXpGain(problem.xp);
-      toast({
-        title: "🎉 All tests passed!",
-        description: `You earned +${problem.xp} XP!`,
-        className: "bg-gaming-success/10 border-gaming-success/30",
+    try {
+      // Import API
+      const api = (await import('@/lib/api')).default;
+      
+      // Submit to backend
+      const response = await api.post(`/coding/problems/${id}/submit`, {
+        code: currentCode
       });
-    } else {
+      
+      const { success, xpEarned, firstSolve } = response.data;
+      
+      if (success && firstSolve) {
+        setSubmissionStatus('success');
+        triggerXpGain(xpEarned);
+        toast({
+          title: "🎉 All tests passed!",
+          description: `You earned +${xpEarned} XP!`,
+          className: "bg-gaming-success/10 border-gaming-success/30",
+        });
+        
+        // Mock test results for UI (since backend doesn't return them yet)
+        const mockResults: TestResult[] = problem.testCases.map((tc) => ({
+          input: tc.input,
+          expected: tc.expected,
+          actual: tc.expected,
+          passed: true,
+          executionTime: Math.floor(Math.random() * 30) + 2,
+        }));
+        setTestResults(mockResults);
+      } else if (success && !firstSolve) {
+        setSubmissionStatus('success');
+        toast({
+          title: "✓ Solution submitted!",
+          description: "You already solved this problem before.",
+        });
+      } else {
+        setSubmissionStatus('failed');
+        toast({
+          title: "❌ Submission failed",
+          description: "Please check your solution and try again.",
+          variant: "destructive",
+        });
+      }
+    } catch (error: any) {
+      console.error('Submission error:', error);
       setSubmissionStatus('failed');
       toast({
         title: "❌ Submission failed",
-        description: "Some test cases failed. Try again!",
+        description: error.response?.data?.message || "An error occurred. Please try again.",
         variant: "destructive",
       });
     }
+    
+    setIsSubmitting(false);
   };
 
   const getLanguageMode = (lang: string) => {

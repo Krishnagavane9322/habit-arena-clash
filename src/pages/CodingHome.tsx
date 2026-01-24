@@ -4,13 +4,32 @@ import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
 import { LanguageCard } from '@/components/coding/LanguageCard';
 import { codingLanguages } from '@/data/codingData';
+import { useQuery } from '@tanstack/react-query';
+import api from '@/lib/api';
 
 export default function CodingHome() {
+  // Fetch all coding problems to get real counts
+  const { data: allProblems = [] } = useQuery({
+    queryKey: ['all-coding-problems'],
+    queryFn: async () => {
+      const languages = ['cpp', 'java', 'python', 'javascript'];
+      const promises = languages.map(lang => 
+        api.get(`/coding/problems?language=${lang}`).then(res => res.data.problems || [])
+      );
+      const results = await Promise.all(promises);
+      return results.flat();
+    }
+  });
+
+  const totalProblems = allProblems.length;
+  const totalXP = allProblems.reduce((sum: number, p: any) => sum + (p.xpReward || 0), 0);
+  const uniqueTopics = new Set(allProblems.map((p: any) => p.category)).size;
+
   const stats = [
-    { icon: Code2, label: 'Total Problems', value: '185+', color: 'text-primary' },
+    { icon: Code2, label: 'Total Problems', value: totalProblems > 0 ? `${totalProblems}+` : '0', color: 'text-primary' },
     { icon: Trophy, label: 'Languages', value: '4', color: 'text-gaming-xp' },
-    { icon: Zap, label: 'XP Available', value: '10,000+', color: 'text-gaming-streak' },
-    { icon: Target, label: 'Topics Covered', value: '7', color: 'text-secondary' },
+    { icon: Zap, label: 'XP Available', value: totalXP > 0 ? `${totalXP.toLocaleString()}+` : '0', color: 'text-gaming-streak' },
+    { icon: Target, label: 'Topics Covered', value: uniqueTopics > 0 ? `${uniqueTopics}` : '0', color: 'text-secondary' },
   ];
 
   return (

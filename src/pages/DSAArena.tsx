@@ -14,24 +14,89 @@ import { BattleTypeCard } from '@/components/arena/BattleTypeCard';
 import { LevelProgressBar } from '@/components/arena/LevelProgressBar';
 import { AICoachWidget } from '@/components/arena/AICoachWidget';
 import { LeaderboardPanel } from '@/components/arena/LeaderboardPanel';
-import { arenaProblems, dsaBattles, topicFilters, globalLeaderboard } from '@/data/arenaData';
-import { userDSAStats } from '@/data/dsaData';
+import { ProblemsSolvedProgress } from '@/components/arena/ProblemsSolvedProgress';
+import { IDEModal } from '@/components/ide/IDEModal';
+import { useAuthStore } from '@/stores/authStore';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import api from '@/lib/api';
+
+// Leaderboard Tab Component
+function LeaderboardTab({ userId }: { userId?: string }) {
+  const { data: leaderboardData, isLoading } = useQuery({
+    queryKey: ['dsa-leaderboard'],
+    queryFn: async () => {
+      const res = await api.get('/dsa/leaderboard');
+      return res.data.leaderboard || [];
+    }
+  });
+
+  if (isLoading) {
+    return (
+      <div className="text-center py-16">
+        <p className="text-muted-foreground">Loading leaderboard...</p>
+      </div>
+    );
+  }
+
+  if (!leaderboardData || leaderboardData.length === 0) {
+    return (
+      <div className="text-center py-16 card-gaming">
+        <Trophy className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
+        <h3 className="font-display text-xl font-bold text-foreground mb-2">
+          No Data Yet
+        </h3>
+        <p className="text-muted-foreground mb-6">
+          Start solving problems to appear on the leaderboard!
+        </p>
+      </div>
+    );
+  }
+
+  return <LeaderboardPanel entries={leaderboardData} currentUserId={userId} />;
+}
+
 
 export default function DSAArena() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { user } = useAuthStore();
   const [activeTab, setActiveTab] = useState('daily');
   const [difficulty, setDifficulty] = useState('all');
   const [topic, setTopic] = useState('All Topics');
   const [searchQuery, setSearchQuery] = useState('');
+  const [selectedQuestion, setSelectedQuestion] = useState<any | null>(null);
 
-  const dailyChallenge = arenaProblems.find(p => p.isDailyChallenge);
-  
-  const filteredProblems = arenaProblems.filter(p => {
-    const matchesDifficulty = difficulty === 'all' || p.difficulty === difficulty;
-    const matchesTopic = topic === 'All Topics' || p.category === topic;
-    const matchesSearch = p.title.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesDifficulty && matchesTopic && matchesSearch;
+  // Fetch all problems
+  const { data: problemsData = [], isLoading } = useQuery({
+    queryKey: ['dsa-problems', difficulty, topic, searchQuery],
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      if (difficulty !== 'all') params.append('difficulty', difficulty);
+      if (topic !== 'All Topics') params.append('category', topic);
+      if (searchQuery) params.append('search', searchQuery);
+      
+      const res = await api.get(`/dsa/problems?${params.toString()}`);
+      return res.data.problems || [];
+    },
+    enabled: !!user
   });
+
+  // Fetch daily challenge
+  const { data: dailyChallengeData } = useQuery({
+    queryKey: ['daily-challenge'],
+    queryFn: async () => {
+      const res = await api.get('/dsa/daily-challenge');
+      return res.data.problem;
+    },
+    enabled: !!user
+  });
+
+  const dailyChallenge = dailyChallengeData;
+  
+  // Backend already returns isSolved flag, so we can use problemsData directly
+  const arenaProblems = problemsData;
+  
+  const filteredProblems = arenaProblems;
 
   return (
     <div className="min-h-screen bg-background">
@@ -51,7 +116,7 @@ export default function DSAArena() {
             <p className="text-muted-foreground text-lg mb-6">
               Master algorithms through battles. Compete, solve, and level up.
             </p>
-            <LevelProgressBar currentXp={userDSAStats.totalXp} compact />
+            <LevelProgressBar currentXp={user?.xp || 0} compact />
           </div>
           
           {/* AI Coach Widget */}
@@ -101,7 +166,7 @@ export default function DSAArena() {
                       {dailyChallenge.difficulty.toUpperCase()}
                     </Badge>
                     <p className="text-muted-foreground mt-3 line-clamp-3">{dailyChallenge.description}</p>
-                    <Button variant="gaming" className="mt-4" onClick={() => navigate(`/dsa-arena/problem/${dailyChallenge.id}`)}>
+                    <Button variant="gaming" className="mt-4" onClick={() => setSelectedQuestion(dailyChallenge)}>
                       Start Challenge
                     </Button>
                   </div>
@@ -114,10 +179,6 @@ export default function DSAArena() {
                       <span className="text-muted-foreground">Time Limit</span>
                       <span className="text-foreground">{dailyChallenge.timeLimit} minutes</span>
                     </div>
-                    <div className="flex justify-between p-3 rounded-lg bg-background/50">
-                      <span className="text-muted-foreground">Participants</span>
-                      <span className="text-foreground">{dailyChallenge.participants.toLocaleString()}</span>
-                    </div>
                   </div>
                 </div>
               </motion.div>
@@ -126,19 +187,30 @@ export default function DSAArena() {
 
           {/* Battles */}
           <TabsContent value="battles">
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {dsaBattles.map((battle) => (
-                <BattleTypeCard 
-                  key={battle.id} 
-                  battle={battle} 
-                  onJoin={(b) => navigate(`/dsa-arena/problem/${b.problemId}`)} 
-                />
-              ))}
+            <div className="text-center py-16 card-gaming">
+              <Swords className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
+              <h3 className="font-display text-xl font-bold text-foreground mb-2">
+                DSA Battles Coming Soon
+              </h3>
+              <p className="text-muted-foreground mb-6">
+                Compete with other players in real-time DSA challenges!
+              </p>
             </div>
           </TabsContent>
 
           {/* Practice */}
           <TabsContent value="practice">
+            {/* Progress Stats */}
+            <div className="mb-6">
+              <ProblemsSolvedProgress
+                totalProblems={problemsData.length}
+                solvedProblems={arenaProblems.filter((p: any) => p.isSolved).length}
+                easySolved={arenaProblems.filter((p: any) => p.isSolved && p.difficulty === 'easy').length}
+                mediumSolved={arenaProblems.filter((p: any) => p.isSolved && p.difficulty === 'medium').length}
+                hardSolved={arenaProblems.filter((p: any) => p.isSolved && p.difficulty === 'hard').length}
+              />
+            </div>
+
             {/* Filters */}
             <div className="flex flex-wrap gap-4 mb-6">
               <div className="relative flex-1 min-w-[200px]">
@@ -166,20 +238,26 @@ export default function DSAArena() {
                   <SelectValue placeholder="Topic" />
                 </SelectTrigger>
                 <SelectContent>
-                  {topicFilters.map((t) => (
-                    <SelectItem key={t} value={t}>{t}</SelectItem>
-                  ))}
+                  <SelectItem value="All Topics">All Topics</SelectItem>
+                  <SelectItem value="Arrays">Arrays</SelectItem>
+                  <SelectItem value="Linked Lists">Linked Lists</SelectItem>
+                  <SelectItem value="Stack">Stack</SelectItem>
+                  <SelectItem value="Binary Search">Binary Search</SelectItem>
+                  <SelectItem value="Sliding Window">Sliding Window</SelectItem>
+                  <SelectItem value="Graph">Graph</SelectItem>
+                  <SelectItem value="Two Pointers">Two Pointers</SelectItem>
+                  <SelectItem value="Design">Design</SelectItem>
                 </SelectContent>
               </Select>
             </div>
 
             {/* Problem Grid */}
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {filteredProblems.map((problem) => (
+              {filteredProblems.map((problem: any) => (
                 <ProblemCard 
-                  key={problem.id} 
+                  key={problem._id || problem.id} 
                   problem={problem} 
-                  onSelect={(p) => navigate(`/dsa-arena/problem/${p.id}`)} 
+                  onSelect={setSelectedQuestion} 
                 />
               ))}
             </div>
@@ -187,12 +265,25 @@ export default function DSAArena() {
 
           {/* Leaderboard */}
           <TabsContent value="leaderboard">
-            <LeaderboardPanel entries={globalLeaderboard} currentUserId="user-1" />
+            <LeaderboardTab userId={(user as any)?.id} />
           </TabsContent>
         </Tabs>
       </main>
       
       <Footer />
+
+      {/* IDE Modal */}
+      {selectedQuestion && (
+        <IDEModal
+          question={selectedQuestion}
+          onClose={() => setSelectedQuestion(null)}
+          onSolve={(question) => {
+            // Invalidate queries to refresh problem list
+            queryClient.invalidateQueries({ queryKey: ['dsa-problems'] });
+            queryClient.invalidateQueries({ queryKey: ['daily-challenge'] });
+          }}
+        />
+      )}
     </div>
   );
 }

@@ -8,8 +8,10 @@ import { ProblemListCard } from '@/components/coding/ProblemListCard';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { codingLanguages, getAllProblems, topicFilters } from '@/data/codingData';
+import { codingLanguages, topicFilters } from '@/data/codingData';
 import { cn } from '@/lib/utils';
+import { useQuery } from '@tanstack/react-query';
+import api from '@/lib/api';
 
 export default function CodingLanguageList() {
   const { language } = useParams<{ language: string }>();
@@ -19,20 +21,48 @@ export default function CodingLanguageList() {
 
   const languageInfo = codingLanguages.find(l => l.id === language);
   
-  // Get all problems - allow solving any problem in any language
-  const allProblems = getAllProblems();
-  
-  // Filter problems
-  const filteredProblems = useMemo(() => {
-    return allProblems.filter(problem => {
-      const matchesSearch = problem.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                          problem.topic.toLowerCase().includes(searchQuery.toLowerCase());
-      const matchesDifficulty = !selectedDifficulty || problem.difficulty === selectedDifficulty;
-      const matchesTopic = !selectedTopic || problem.topic === selectedTopic;
+  // Fetch problems from API
+  const { data: problemsData = [], isLoading } = useQuery({
+    queryKey: ['coding-problems', language, selectedDifficulty, selectedTopic, searchQuery],
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      params.append('language', language || 'javascript');
+      if (selectedDifficulty) params.append('difficulty', selectedDifficulty);
+      if (selectedTopic) params.append('topic', selectedTopic);
+      if (searchQuery) params.append('search', searchQuery);
       
-      return matchesSearch && matchesDifficulty && matchesTopic;
+      try {
+        const res = await api.get(`/coding/problems?${params.toString()}`);
+        const apiProblems = res.data.problems || [];
+        
+        // Fallback to mock data if API returns empty
+        if (apiProblems.length === 0) {
+          const { getAllProblems } = await import('@/data/codingData');
+          const mockProblems = getAllProblems();
+          // Filter mock problems by language
+          return mockProblems.filter((p: any) => p.language === language);
+        }
+        
+        return apiProblems;
+      } catch (error) {
+        console.error('API error, falling back to mock data:', error);
+        // Fallback to mock data on error
+        const { getAllProblems } = await import('@/data/codingData');
+        const mockProblems = getAllProblems();
+        return mockProblems.filter((p: any) => p.language === language);
+      }
+    },
+    enabled: !!language
+  });
+  
+  // Client-side filtering for search (since backend might not handle all filters)
+  const filteredProblems = useMemo(() => {
+    return problemsData.filter((problem: any) => {
+      const matchesSearch = problem.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                          problem.category.toLowerCase().includes(searchQuery.toLowerCase());
+      return matchesSearch;
     });
-  }, [allProblems, searchQuery, selectedDifficulty, selectedTopic]);
+  }, [problemsData, searchQuery]);
 
   const difficulties = ['Easy', 'Medium', 'Hard'];
 
@@ -45,6 +75,14 @@ export default function CodingLanguageList() {
             <Button>Back to Coding Arena</Button>
           </Link>
         </div>
+      </div>
+    );
+  }
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <p className="text-muted-foreground">Loading problems...</p>
       </div>
     );
   }

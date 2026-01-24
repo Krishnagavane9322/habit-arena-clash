@@ -1,12 +1,63 @@
 import { motion } from "framer-motion";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
-import { currentUser } from "@/data/mockData";
+import { useAuthStore } from "@/stores/authStore";
 import { StreakFlame } from "@/components/game/StreakFlame";
 import { Trophy, Target, Swords, Calendar, Edit2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useQuery } from "@tanstack/react-query";
+import api from "@/lib/api";
+import { Link } from "react-router-dom";
+import { EditProfileDialog } from "@/components/profile/EditProfileDialog";
 
 const Profile = () => {
+  const { user: currentUser } = useAuthStore();
+
+  const { data: profileData, isLoading, error } = useQuery({
+    queryKey: ['profile', currentUser?.id],
+    queryFn: async () => {
+      console.log('Fetching profile for user ID:', currentUser?.id);
+      const res = await api.get(`/users/profile/${currentUser?.id}`);
+      console.log('Profile response:', res.data);
+      return res.data.profile;
+    },
+    enabled: !!currentUser?.id,
+    retry: 1
+  });
+
+  const isOwnProfile = currentUser?.id === profileData?.id || currentUser?.id === profileData?._id || !!currentUser; // Assume own profile for now if logged in and accessing /profile
+
+  if (!currentUser) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center gap-4">
+        <p>Please log in to view profile.</p>
+        <Link to="/login"><Button>Login</Button></Link>
+      </div>
+    );
+  }
+
+  if (isLoading) {
+    return <div className="min-h-screen flex items-center justify-center">Loading profile...</div>;
+  }
+
+  if (error) {
+    console.error('Profile error:', error);
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center gap-4">
+        <p className="text-red-500">Error loading profile: {(error as any)?.message || 'Unknown error'}</p>
+        <Button onClick={() => window.location.reload()}>Retry</Button>
+      </div>
+    );
+  }
+
+  if (!profileData) {
+    return <div className="min-h-screen flex items-center justify-center">No profile data found</div>;
+  }
+
+  const stats = profileData.statistics || { battlesJoined: 0, battlesWon: 0, battlesLost: 0, bestStreak: 0 };
+  const totalBattles = stats.battlesWon + stats.battlesLost;
+  const winRate = totalBattles > 0 ? Math.round((stats.battlesWon / totalBattles) * 100) : 0;
+
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
@@ -23,43 +74,46 @@ const Profile = () => {
               {/* Avatar */}
               <div className="relative">
                 <img
-                  src={currentUser.avatar}
-                  alt={currentUser.username}
+                  src={profileData.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${profileData.username}`}
+                  alt={profileData.username}
                   className="w-32 h-32 rounded-full border-4 border-primary glow-primary"
                 />
                 <div className="absolute -bottom-2 -right-2 px-3 py-1 bg-primary text-primary-foreground text-sm font-bold rounded-full font-display">
-                  Lv.{currentUser.level}
+                  Lv.{profileData.level}
                 </div>
               </div>
 
               {/* Info */}
               <div className="flex-1 text-center md:text-left">
                 <h1 className="font-display text-3xl font-bold text-foreground mb-1">
-                  {currentUser.username}
+                  {profileData.username}
                 </h1>
-                <p className="text-muted-foreground mb-4">{currentUser.fullName}</p>
-                <p className="text-foreground max-w-md">{currentUser.bio}</p>
+                <p className="text-muted-foreground mb-4">{profileData.name}</p>
                 <div className="flex items-center justify-center md:justify-start gap-2 mt-4 text-sm text-muted-foreground">
                   <Calendar className="w-4 h-4" />
-                  <span>Joined {new Date(currentUser.joinedAt).toLocaleDateString("en-US", { month: "long", year: "numeric" })}</span>
+                  <span>Joined {new Date(profileData.joinDate).toLocaleDateString("en-US", { month: "long", year: "numeric" })}</span>
                 </div>
               </div>
 
               {/* Edit Button */}
-              <Button variant="outline" size="sm">
-                <Edit2 className="w-4 h-4 mr-2" />
-                Edit Profile
-              </Button>
+              {isOwnProfile && (
+                <EditProfileDialog currentUser={{
+                  id: currentUser.id,
+                  name: profileData.name,
+                  username: profileData.username,
+                  avatar: profileData.avatar
+                }} />
+              )}
             </div>
           </div>
 
           {/* Stats Grid */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
             {[
-              { icon: Swords, label: "Battles Joined", value: currentUser.wins + currentUser.losses, color: "text-primary" },
-              { icon: Trophy, label: "Battles Won", value: currentUser.wins, color: "text-xp" },
-              { icon: Target, label: "Win Rate", value: `${Math.round((currentUser.wins / (currentUser.wins + currentUser.losses)) * 100)}%`, color: "text-hp" },
-              { icon: null, label: "Best Streak", value: currentUser.longestStreak, color: "text-streak", isStreak: true },
+              { icon: Swords, label: "Battles Joined", value: stats.battlesJoined, color: "text-primary" },
+              { icon: Trophy, label: "Battles Won", value: stats.battlesWon, color: "text-xp" },
+              { icon: Target, label: "Win Rate", value: `${winRate}%`, color: "text-hp" },
+              { icon: null, label: "Best Streak", value: stats.bestStreak, color: "text-streak", isStreak: true },
             ].map((stat, i) => (
               <motion.div
                 key={stat.label}
@@ -92,19 +146,19 @@ const Profile = () => {
           >
             <div className="flex items-center justify-between mb-4">
               <h2 className="font-display text-lg font-bold text-foreground">Level Progress</h2>
-              <span className="text-xp font-bold">{currentUser.totalXp.toLocaleString()} XP Total</span>
+              <span className="text-xp font-bold">{profileData.xp.toLocaleString()} XP Total</span>
             </div>
             <div className="h-4 bg-muted rounded-full overflow-hidden">
               <motion.div
                 initial={{ width: 0 }}
-                animate={{ width: `${(currentUser.totalXp % 1000) / 10}%` }}
+                animate={{ width: `${(profileData.xp % 1000) / 10}%` }}
                 transition={{ duration: 1, delay: 0.5 }}
                 className="h-full bg-xp glow-xp"
               />
             </div>
             <div className="flex justify-between mt-2 text-sm">
-              <span className="text-muted-foreground">Level {currentUser.level}</span>
-              <span className="text-muted-foreground">{1000 - (currentUser.totalXp % 1000)} XP to next level</span>
+              <span className="text-muted-foreground">Level {profileData.level}</span>
+              <span className="text-muted-foreground">{1000 - (profileData.xp % 1000)} XP to next level</span>
             </div>
           </motion.div>
 
@@ -116,26 +170,27 @@ const Profile = () => {
             className="card-gaming p-6"
           >
             <h2 className="font-display text-lg font-bold text-foreground mb-6">Achievements</h2>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              {currentUser.badges.map((badge, i) => (
-                <motion.div
-                  key={badge.id}
-                  initial={{ opacity: 0, scale: 0.8 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ delay: 0.6 + i * 0.1 }}
-                  className="bg-muted/30 rounded-xl p-4 text-center hover:bg-muted/50 transition-colors group"
-                >
-                  <div className="text-4xl mb-2 group-hover:scale-110 transition-transform">
-                    {badge.icon}
-                  </div>
-                  <h3 className="font-semibold text-foreground text-sm mb-1">{badge.name}</h3>
-                  <p className="text-xs text-muted-foreground">{badge.description}</p>
-                  <p className="text-xs text-primary mt-2">
-                    {new Date(badge.earnedAt).toLocaleDateString()}
-                  </p>
-                </motion.div>
-              ))}
-            </div>
+            {profileData.achievements && profileData.achievements.length > 0 ? (
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                {profileData.achievements.map((badge: any, i: number) => (
+                  <motion.div
+                    key={badge._id || badge.id || i}
+                    initial={{ opacity: 0, scale: 0.8 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{ delay: 0.6 + i * 0.1 }}
+                    className="bg-muted/30 rounded-xl p-4 text-center hover:bg-muted/50 transition-colors group"
+                  >
+                    <div className="text-4xl mb-2 group-hover:scale-110 transition-transform">
+                      {badge.icon || "🏆"}
+                    </div>
+                    <h3 className="font-semibold text-foreground text-sm mb-1">{badge.name}</h3>
+                    <p className="text-xs text-muted-foreground">{badge.description}</p>
+                  </motion.div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-center text-muted-foreground py-8">No achievements yet. Start battling to earn badges!</p>
+            )}
           </motion.div>
         </motion.div>
       </main>

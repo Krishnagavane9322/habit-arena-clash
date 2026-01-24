@@ -1,60 +1,166 @@
 import { useState } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Navbar } from "@/components/layout/Navbar";
-import { ParticipantCard } from "@/components/battle/ParticipantCard";
-import { BattleChat } from "@/components/battle/BattleChat";
 import { CheckInModal } from "@/components/battle/CheckInModal";
-import { PowerUpCard } from "@/components/battle/PowerUpCard";
+import { AddProblemModal } from "@/components/battle/AddProblemModal";
 import { Button } from "@/components/ui/button";
-import { mockBattles, mockChatMessages, mockPowerUps, currentUser, ChatMessage } from "@/data/mockData";
-import { Calendar, Clock, Users, BookOpen, CheckCircle, Zap } from "lucide-react";
+import { Calendar, Users, CheckCircle, Swords, Plus, Trash2, Code } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useAuthStore } from "@/stores/authStore";
+import api from "@/lib/api";
+import { Badge } from "@/components/ui/badge";
+import { Link } from "react-router-dom";
 
 const BattleRoom = () => {
   const { id } = useParams();
+  const navigate = useNavigate();
   const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const { user: currentUser } = useAuthStore();
   
-  // Find battle from mock data
-  const battle = mockBattles.find((b) => b.id === id) || mockBattles[0];
-  
-  const [messages, setMessages] = useState<ChatMessage[]>(mockChatMessages);
   const [showCheckIn, setShowCheckIn] = useState(false);
+  const [showAddProblem, setShowAddProblem] = useState(false);
   const [hasCheckedIn, setHasCheckedIn] = useState(false);
+  const [isJoining, setIsJoining] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [activeTab, setActiveTab] = useState<'leaderboard' | 'problems'>('leaderboard');
+
+  // Fetch battle details
+  const { data: battle, isLoading } = useQuery({
+    queryKey: ['battle', id],
+    queryFn: async () => {
+      const res = await api.get(`/battles/${id}`);
+      return res.data;
+    },
+    enabled: !!id
+  });
+
+  // Fetch leaderboard
+  const { data: leaderboard = [] } = useQuery({
+    queryKey: ['battle-leaderboard', id],
+    queryFn: async () => {
+      const res = await api.get(`/battles/${id}/leaderboard`);
+      return res.data;
+    },
+    enabled: !!id
+  });
+
+  // Fetch battle problems
+  const { data: battleProblems = [] } = useQuery({
+    queryKey: ['battle-problems', id],
+    queryFn: async () => {
+      const res = await api.get(`/battles/${id}/problems`);
+      return res.data;
+    },
+    enabled: !!id
+  });
+
+  const getDuration = () => {
+    if (!battle) return 0;
+    const start = new Date(battle.startDate);
+    const end = new Date(battle.endDate);
+    return Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24));
+  };
 
   const getCurrentDay = () => {
+    if (!battle) return 1;
     const start = new Date(battle.startDate);
     const now = new Date();
     const diff = Math.ceil((now.getTime() - start.getTime()) / (1000 * 60 * 60 * 24));
-    return Math.max(1, Math.min(diff, battle.duration));
+    return Math.max(1, Math.min(diff, getDuration()));
   };
 
-  const handleSendMessage = (message: string) => {
-    const newMessage: ChatMessage = {
-      id: `msg-${Date.now()}`,
-      odiserId: currentUser.id,
-      username: currentUser.username,
-      avatar: currentUser.avatar,
-      message,
-      timestamp: new Date().toISOString(),
-      type: "message",
-    };
-    setMessages([...messages, newMessage]);
+  const handleJoinBattle = async () => {
+    setIsJoining(true);
+    try {
+      await api.post(`/battles/${id}/join`);
+      toast({ title: "Success!", description: "You've joined the battle!" });
+      queryClient.invalidateQueries({ queryKey: ['battle-leaderboard', id] });
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.response?.data?.message || "Failed to join battle",
+        variant: "destructive",
+      });
+    } finally {
+      setIsJoining(false);
+    }
   };
 
-  const handlePingPlayer = () => {
-    toast({
-      title: "Ping sent!",
-      description: "Inactive players have been notified.",
-    });
+  const handleCheckIn = async (data: { emoji: string; reflection: string }) => {
+    try {
+      await api.post(`/battles/${id}/checkin`, { note: data.reflection });
+      setHasCheckedIn(true);
+      toast({ title: "Checked in!", description: "You earned 20 XP!" });
+      queryClient.invalidateQueries({ queryKey: ['battle-leaderboard', id] });
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.response?.data?.message || "Failed to check in",
+        variant: "destructive",
+      });
+    }
   };
 
-  const handleCheckIn = (data: { emoji: string; reflection: string }) => {
-    setHasCheckedIn(true);
-    console.log("Check-in data:", data);
+  const handleDeleteBattle = async () => {
+    if (!confirm('Are you sure you want to delete this battle? This action cannot be undone.')) {
+      return;
+    }
+    
+    setIsDeleting(true);
+    try {
+      await api.delete(`/battles/${id}/delete`);
+      toast({ title: "Battle deleted", description: "Battle has been deleted successfully" });
+      navigate('/dashboard');
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.response?.data?.message || "Failed to delete battle",
+        variant: "destructive",
+      });
+    } finally {
+      setIsDeleting(false);
+    }
   };
 
-  const userParticipant = battle.participants.find((p) => p.odiserId === currentUser.id);
+  const handleRemoveProblem = async (problemId: string) => {
+    try {
+      await api.delete(`/battles/${id}/problems/${problemId}`);
+      toast({ title: "Problem removed" });
+      queryClient.invalidateQueries({ queryKey: ['battle-problems', id] });
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.response?.data?.message || "Failed to remove problem",
+        variant: "destructive",
+      });
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <p className="text-muted-foreground">Loading battle...</p>
+      </div>
+    );
+  }
+
+  if (!battle) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="text-center">
+          <h1 className="text-2xl font-bold mb-4">Battle not found</h1>
+          <Button onClick={() => navigate('/battles')}>Browse Battles</Button>
+        </div>
+      </div>
+    );
+  }
+
+  const isCreator = battle.creator?._id === currentUser?.id || battle.creator === currentUser?.id;
+  const isParticipant = leaderboard.some((p: any) => p.user?._id === currentUser?.id || p.user === currentUser?.id);
+  const duration = getDuration();
 
   return (
     <div className="min-h-screen bg-background">
@@ -69,17 +175,9 @@ const BattleRoom = () => {
             className="lg:col-span-3"
           >
             <div className="card-gaming p-5 sticky top-24">
-              {/* Battle Name */}
               <div className="mb-6">
-                <div className="flex items-center gap-2 mb-2">
-                  <span className="text-2xl">
-                    {battle.habitCategory === "Coding" ? "⌨️" : battle.habitCategory === "Gym" ? "💪" : "🎯"}
-                  </span>
-                  <span className="text-xs font-display uppercase tracking-wider text-muted-foreground">
-                    {battle.habitCategory}
-                  </span>
-                </div>
                 <h1 className="font-display text-xl font-bold text-foreground">{battle.name}</h1>
+                <p className="text-sm text-muted-foreground mt-1">{battle.description}</p>
               </div>
 
               {/* Progress */}
@@ -87,13 +185,13 @@ const BattleRoom = () => {
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-sm text-muted-foreground">Progress</span>
                   <span className="font-display text-sm font-bold text-primary">
-                    Day {getCurrentDay()} / {battle.duration}
+                    Day {getCurrentDay()} / {duration}
                   </span>
                 </div>
                 <div className="h-2 bg-muted rounded-full overflow-hidden">
                   <motion.div
                     initial={{ width: 0 }}
-                    animate={{ width: `${(getCurrentDay() / battle.duration) * 100}%` }}
+                    animate={{ width: `${(getCurrentDay() / duration) * 100}%` }}
                     transition={{ duration: 1, ease: "easeOut" }}
                     className="h-full bg-primary glow-primary"
                   />
@@ -104,40 +202,28 @@ const BattleRoom = () => {
               <div className="grid grid-cols-2 gap-3 mb-6">
                 <div className="bg-muted/30 rounded-lg p-3 text-center">
                   <Users className="w-4 h-4 mx-auto mb-1 text-muted-foreground" />
-                  <p className="font-display text-lg font-bold text-foreground">
-                    {battle.participants.filter((p) => p.status !== "eliminated").length}
-                  </p>
+                  <p className="font-display text-lg font-bold text-foreground">{leaderboard.length}</p>
                   <p className="text-xs text-muted-foreground">Active</p>
                 </div>
                 <div className="bg-muted/30 rounded-lg p-3 text-center">
                   <Calendar className="w-4 h-4 mx-auto mb-1 text-muted-foreground" />
                   <p className="font-display text-lg font-bold text-foreground">
-                    {battle.duration - getCurrentDay()}
+                    {Math.max(0, duration - getCurrentDay())}
                   </p>
                   <p className="text-xs text-muted-foreground">Days Left</p>
                 </div>
               </div>
 
-              {/* Check-in Window */}
-              <div className="flex items-center gap-2 text-sm text-muted-foreground mb-6">
-                <Clock className="w-4 h-4" />
-                <span>Check-in: {battle.checkInWindow}</span>
-              </div>
-
-              {/* Rules */}
-              <div className="mb-6">
-                <div className="flex items-center gap-2 mb-2">
-                  <BookOpen className="w-4 h-4 text-muted-foreground" />
-                  <span className="text-sm font-medium text-foreground">Rules</span>
-                </div>
-                <p className="text-sm text-muted-foreground">{battle.rules}</p>
-              </div>
-
-              {/* Check-in Button */}
-              {userParticipant && userParticipant.status !== "eliminated" && (
+              {/* Action Buttons */}
+              {!isParticipant ? (
+                <Button onClick={handleJoinBattle} className="w-full mb-3" size="lg" disabled={isJoining}>
+                  <Swords className="w-5 h-5 mr-2" />
+                  {isJoining ? "Joining..." : "Join Battle"}
+                </Button>
+              ) : (
                 <Button
                   onClick={() => setShowCheckIn(true)}
-                  className="w-full"
+                  className="w-full mb-3"
                   size="lg"
                   disabled={hasCheckedIn}
                 >
@@ -152,72 +238,196 @@ const BattleRoom = () => {
                 </Button>
               )}
 
-              {/* Power-ups */}
-              <div className="mt-6 pt-6 border-t border-border">
-                <div className="flex items-center gap-2 mb-4">
-                  <Zap className="w-4 h-4 text-xp" />
-                  <span className="text-sm font-medium text-foreground">Power-Ups</span>
-                </div>
-                <div className="grid grid-cols-2 gap-2">
-                  {mockPowerUps.slice(0, 2).map((powerUp) => (
-                    <PowerUpCard key={powerUp.id} powerUp={powerUp} />
-                  ))}
-                </div>
-              </div>
+              {/* Creator Actions */}
+              {isCreator && (
+                <Button
+                  onClick={handleDeleteBattle}
+                  variant="destructive"
+                  className="w-full"
+                  size="sm"
+                  disabled={isDeleting}
+                >
+                  <Trash2 className="w-4 h-4 mr-2" />
+                  {isDeleting ? "Deleting..." : "Delete Battle"}
+                </Button>
+              )}
             </div>
           </motion.div>
 
-          {/* Center Panel - Participants */}
+          {/* Center Panel - Tabs */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.1 }}
-            className="lg:col-span-6"
+            className="lg:col-span-9"
           >
-            <h2 className="font-display text-lg uppercase tracking-wider text-foreground mb-4">
-              Battle Arena
-            </h2>
-            <div className="grid sm:grid-cols-2 gap-4">
-              {battle.participants.map((participant, i) => (
-                <motion.div
-                  key={participant.id}
-                  initial={{ opacity: 0, scale: 0.9 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ delay: i * 0.1 }}
-                >
-                  <ParticipantCard
-                    participant={participant}
-                    isCurrentUser={participant.odiserId === currentUser.id}
-                  />
-                </motion.div>
-              ))}
+            {/* Tab Headers */}
+            <div className="flex gap-4 mb-6 border-b border-border">
+              <button
+                onClick={() => setActiveTab('leaderboard')}
+                className={`pb-3 px-1 font-display text-sm uppercase tracking-wider transition-colors relative ${
+                  activeTab === 'leaderboard' ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                Leaderboard
+                {activeTab === 'leaderboard' && (
+                  <motion.div layoutId="activeTab" className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary" />
+                )}
+              </button>
+              <button
+                onClick={() => setActiveTab('problems')}
+                className={`pb-3 px-1 font-display text-sm uppercase tracking-wider transition-colors relative ${
+                  activeTab === 'problems' ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                Problems ({battleProblems.length})
+                {activeTab === 'problems' && (
+                  <motion.div layoutId="activeTab" className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary" />
+                )}
+              </button>
             </div>
-          </motion.div>
 
-          {/* Right Panel - Chat */}
-          <motion.div
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 0.2 }}
-            className="lg:col-span-3"
-          >
-            <div className="h-[600px] sticky top-24">
-              <BattleChat
-                messages={messages}
-                onSendMessage={handleSendMessage}
-                onPingPlayer={handlePingPlayer}
-              />
-            </div>
+            {/* Tab Content */}
+            {activeTab === 'leaderboard' ? (
+              <div className="space-y-3">
+                {leaderboard.length > 0 ? (
+                  leaderboard.map((participant: any, i: number) => (
+                    <motion.div
+                      key={participant._id}
+                      initial={{ opacity: 0, x: -20 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ delay: i * 0.05 }}
+                      className="card-gaming p-4 flex items-center gap-4"
+                    >
+                      <div className="text-2xl font-bold text-muted-foreground w-8">#{i + 1}</div>
+                      <div className="flex-1">
+                        <p className="font-semibold text-foreground">
+                          {participant.user?.username || 'Unknown'}
+                        </p>
+                        <p className="text-sm text-muted-foreground">
+                          {participant.xp || 0} XP • Streak: {participant.streak?.current || 0}
+                        </p>
+                      </div>
+                    </motion.div>
+                  ))
+                ) : (
+                  <div className="card-gaming p-8 text-center">
+                    <p className="text-muted-foreground">No participants yet. Be the first to join!</p>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div>
+                {isCreator && (
+                  <Button onClick={() => setShowAddProblem(true)} className="mb-4">
+                    <Plus className="w-4 h-4 mr-2" />
+                    Add Problem
+                  </Button>
+                )}
+                
+                {/* Battle Status Message */}
+                {battle.status === 'upcoming' && (
+                  <div className="mb-4 p-4 bg-secondary/20 border border-secondary rounded-lg">
+                    <p className="text-sm text-foreground font-semibold">
+                      🔒 Problems are locked until the battle starts
+                    </p>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Battle starts: {new Date(battle.startDate).toLocaleString()}
+                    </p>
+                  </div>
+                )}
+                
+                <div className="space-y-3">
+                  {battleProblems.length > 0 ? (
+                    battleProblems.map((bp: any, i: number) => (
+                      <motion.div
+                        key={bp._id}
+                        initial={{ opacity: 0, y: 20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: i * 0.05 }}
+                        className={`card-gaming p-4 ${battle.status === 'upcoming' ? 'opacity-60' : ''}`}
+                      >
+                        <div className="flex items-start justify-between">
+                          <div className="flex-1">
+                            <div className="flex items-center gap-2 mb-2">
+                              <h3 className="font-semibold text-foreground">
+                                {bp.problemId?.title || 'Problem'}
+                              </h3>
+                              {battle.status === 'upcoming' && (
+                                <span className="text-xs bg-secondary/20 text-secondary px-2 py-1 rounded">
+                                  🔒 Locked
+                                </span>
+                              )}
+                            </div>
+                            <div className="flex gap-2">
+                              <Badge variant={
+                                bp.problemId?.difficulty === 'Easy' ? 'default' :
+                                bp.problemId?.difficulty === 'Medium' ? 'secondary' : 'destructive'
+                              }>
+                                {bp.problemId?.difficulty}
+                              </Badge>
+                              <Badge variant="outline">{bp.xpReward} XP</Badge>
+                              <Badge variant="outline">{bp.problemType.toUpperCase()}</Badge>
+                            </div>
+                          </div>
+                          <div className="flex gap-2">
+                            {isParticipant && battle.status === 'active' && (
+                              <Link to={bp.problemType === 'dsa' ? `/dsa-arena/problem/${bp.problemId?._id}` : `/coding/problem/${bp.problemId?._id}`}>
+                                <Button size="sm">
+                                  <Code className="w-4 h-4 mr-1" />
+                                  Solve
+                                </Button>
+                              </Link>
+                            )}
+                            {isParticipant && battle.status !== 'active' && (
+                              <Button size="sm" disabled title="Battle not started yet">
+                                <Code className="w-4 h-4 mr-1" />
+                                Locked
+                              </Button>
+                            )}
+                            {isCreator && (
+                              <Button
+                                size="sm"
+                                variant="destructive"
+                                onClick={() => handleRemoveProblem(bp.problemId?._id)}
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </Button>
+                            )}
+                          </div>
+                        </div>
+                      </motion.div>
+                    ))
+                  ) : (
+                    <div className="card-gaming p-8 text-center">
+                      <p className="text-muted-foreground">
+                        {isCreator ? 'No problems added yet. Click "Add Problem" to get started!' : 'No problems in this battle yet.'}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
           </motion.div>
         </div>
       </main>
 
-      {/* Check-in Modal */}
+      {/* Modals */}
       <CheckInModal
         isOpen={showCheckIn}
         onClose={() => setShowCheckIn(false)}
         onSubmit={handleCheckIn}
         battleName={battle.name}
+      />
+      
+      <AddProblemModal
+        isOpen={showAddProblem}
+        onClose={() => setShowAddProblem(false)}
+        battleId={id!}
+        onProblemAdded={() => {
+          queryClient.invalidateQueries({ queryKey: ['battle-problems', id] });
+          toast({ title: "Problem added!", description: "Problem has been added to the battle" });
+        }}
       />
     </div>
   );

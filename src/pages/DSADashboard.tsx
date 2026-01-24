@@ -10,18 +10,41 @@ import { BadgeCard } from '@/components/dsa/BadgeCard';
 import { IDEModal } from '@/components/ide/IDEModal';
 import { PuzzleModal } from '@/components/dsa/PuzzleModal';
 import { ShareModal } from '@/components/dsa/ShareModal';
-import { dsaQuestions, puzzles, dsaBadges, userDSAStats, DSAQuestion, Puzzle } from '@/data/dsaData';
 import { Share2, Trophy, Zap, Target, Flame, Code } from 'lucide-react';
+import { useAuthStore } from '@/stores/authStore';
+import { useQuery } from '@tanstack/react-query';
+import api from '@/lib/api';
 
 export default function DSADashboard() {
-  const [selectedQuestion, setSelectedQuestion] = useState<DSAQuestion | null>(null);
-  const [selectedPuzzle, setSelectedPuzzle] = useState<Puzzle | null>(null);
+  const { user } = useAuthStore();
+  const [selectedQuestion, setSelectedQuestion] = useState<any | null>(null);
+  const [selectedPuzzle, setSelectedPuzzle] = useState<any | null>(null);
   const [showShareModal, setShowShareModal] = useState(false);
   const [difficultyFilter, setDifficultyFilter] = useState<'all' | 'easy' | 'medium' | 'hard'>('all');
 
+  // Fetch DSA problems
+  const { data: problemsData = [] } = useQuery({
+    queryKey: ['dsa-problems'],
+    queryFn: async () => {
+      const res = await api.get('/dsa/problems');
+      return res.data.problems || [];
+    },
+    enabled: !!user
+  });
+
+  const dsaQuestions = problemsData;
   const filteredQuestions = difficultyFilter === 'all' 
     ? dsaQuestions 
-    : dsaQuestions.filter(q => q.difficulty === difficultyFilter);
+    : dsaQuestions.filter((q: any) => q.difficulty === difficultyFilter);
+
+  // User stats from auth
+  const userDSAStats = {
+    totalSolved: user?.dsaSolved?.length || 0,
+    totalXp: user?.xp || 0,
+    totalBp: 0, // Battle points not implemented yet
+    currentStreak: user?.streak?.current || 0,
+    rank: 'Novice'
+  };
 
   return (
     <div className="min-h-screen bg-background">
@@ -113,18 +136,26 @@ export default function DSADashboard() {
           </TabsContent>
 
           <TabsContent value="puzzles">
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {puzzles.map((puzzle) => (
-                <PuzzleCard key={puzzle.id} puzzle={puzzle} onSelect={setSelectedPuzzle} />
-              ))}
+            <div className="text-center py-16 gaming-card">
+              <Code className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
+              <h3 className="font-display text-xl font-bold text-foreground mb-2">
+                Puzzles Coming Soon
+              </h3>
+              <p className="text-muted-foreground mb-6">
+                Challenge your mind with algorithmic puzzles!
+              </p>
             </div>
           </TabsContent>
 
           <TabsContent value="badges">
-            <div className="grid gap-4 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-              {dsaBadges.map((badge) => (
-                <BadgeCard key={badge.id} badge={badge} />
-              ))}
+            <div className="text-center py-16 gaming-card">
+              <Trophy className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
+              <h3 className="font-display text-xl font-bold text-foreground mb-2">
+                Badges Coming Soon
+              </h3>
+              <p className="text-muted-foreground mb-6">
+                Earn badges by completing challenges and milestones!
+              </p>
             </div>
           </TabsContent>
         </Tabs>

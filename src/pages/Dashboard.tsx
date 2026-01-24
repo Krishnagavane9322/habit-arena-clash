@@ -5,29 +5,68 @@ import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { BattleCard } from "@/components/battle/BattleCard";
 import { Button } from "@/components/ui/button";
-import { currentUser, mockBattles } from "@/data/mockData";
 import { Trophy, Target, Flame, Plus, Swords, TrendingUp } from "lucide-react";
+import { useAuthStore } from "@/stores/authStore";
+import { useQuery } from "@tanstack/react-query";
+import api from "@/lib/api";
 
 const Dashboard = () => {
   const [activeTab, setActiveTab] = useState<"active" | "upcoming" | "completed">("active");
+  const { user: currentUser, isLoading: isAuthLoading } = useAuthStore();
+
+  const { data: battles = [], isLoading: isBattlesLoading } = useQuery({
+    queryKey: ['battles'],
+    queryFn: async () => {
+      const res = await api.get('/battles/all');
+      return res.data;
+    },
+    enabled: !!currentUser
+  });
 
   const userBattles = {
-    active: mockBattles.filter((b) => b.status === "active"),
-    upcoming: mockBattles.filter((b) => b.status === "upcoming"),
-    completed: mockBattles.filter((b) => b.status === "completed"),
+    active: battles.filter((b: any) => b.status === "active"),
+    upcoming: battles.filter((b: any) => b.status === "upcoming"),
+    completed: battles.filter((b: any) => b.status === "completed"),
   };
 
   const getUserParticipantData = (battleId: string) => {
-    const battle = mockBattles.find((b) => b.id === battleId);
-    const participant = battle?.participants.find((p) => p.odiserId === currentUser.id);
+    const battle = battles.find((b: any) => b._id === battleId || b.id === battleId);
+    if (!battle) return undefined;
+    // Handle both _id (backend) and potential id mappings, though backend sends _id
+    const participant = battle.participants?.find((p: any) => {
+        // Participant might be object with user object inside or just ID if not populated correctly (but we populated it)
+        // Check p.user._id or p.user string
+        const pUserId = p.user?._id || p.user;
+        return pUserId === currentUser?.id;
+    });
+
     if (!participant) return undefined;
     return {
       hp: participant.hp,
-      maxHp: participant.maxHp,
+      maxHp: 100,
       xp: participant.xp,
-      currentStreak: participant.currentStreak,
+      currentStreak: participant.streak?.current || 0,
     };
   };
+
+  if (isAuthLoading) {
+      return <div className="min-h-screen flex items-center justify-center">Loading...</div>;
+  }
+
+  if (!currentUser) {
+       return (
+           <div className="min-h-screen flex flex-col items-center justify-center gap-4">
+               <p>Please log in to view dashboard.</p>
+               <Link to="/login"><Button>Login</Button></Link>
+           </div>
+       );
+  }
+
+  // Handle potential missing properties in currentUser safely
+  const wins = (currentUser as any).wins || 0;
+  const losses = (currentUser as any).losses || 0;
+  const totalXp = (currentUser as any).xp || 0;
+  const streak = (currentUser as any).streak?.longest || 0;
 
   return (
     <div className="min-h-screen bg-background">
@@ -46,7 +85,7 @@ const Dashboard = () => {
               <div className="flex items-center gap-4">
                 <div className="relative">
                   <img
-                    src={currentUser.avatar}
+                    src={currentUser.avatar || "https://api.dicebear.com/7.x/avataaars/svg?seed=" + currentUser.username}
                     alt={currentUser.username}
                     className="w-20 h-20 rounded-full border-4 border-primary glow-primary"
                   />
@@ -58,7 +97,7 @@ const Dashboard = () => {
                   <h1 className="font-display text-2xl font-bold text-foreground">
                     {currentUser.username}
                   </h1>
-                  <p className="text-muted-foreground text-sm">{currentUser.fullName}</p>
+                  <p className="text-muted-foreground text-sm">{currentUser.name || currentUser.username}</p>
                 </div>
               </div>
 
@@ -68,28 +107,28 @@ const Dashboard = () => {
                   <div className="flex items-center justify-center gap-1 mb-1">
                     <Trophy className="w-4 h-4 text-xp" />
                   </div>
-                  <p className="font-display text-xl font-bold text-xp">{currentUser.totalXp.toLocaleString()}</p>
+                  <p className="font-display text-xl font-bold text-xp">{totalXp.toLocaleString()}</p>
                   <p className="text-xs text-muted-foreground">Total XP</p>
                 </div>
                 <div className="text-center p-3 bg-muted/30 rounded-lg">
                   <div className="flex items-center justify-center gap-1 mb-1">
                     <Target className="w-4 h-4 text-hp" />
                   </div>
-                  <p className="font-display text-xl font-bold text-hp">{currentUser.wins}</p>
+                  <p className="font-display text-xl font-bold text-hp">{wins}</p>
                   <p className="text-xs text-muted-foreground">Wins</p>
                 </div>
                 <div className="text-center p-3 bg-muted/30 rounded-lg">
                   <div className="flex items-center justify-center gap-1 mb-1">
                     <TrendingUp className="w-4 h-4 text-destructive" />
                   </div>
-                  <p className="font-display text-xl font-bold text-destructive">{currentUser.losses}</p>
+                  <p className="font-display text-xl font-bold text-destructive">{losses}</p>
                   <p className="text-xs text-muted-foreground">Losses</p>
                 </div>
                 <div className="text-center p-3 bg-muted/30 rounded-lg">
                   <div className="flex items-center justify-center gap-1 mb-1">
                     <Flame className="w-4 h-4 text-streak" />
                   </div>
-                  <p className="font-display text-xl font-bold text-streak">{currentUser.longestStreak}</p>
+                  <p className="font-display text-xl font-bold text-streak">{streak}</p>
                   <p className="text-xs text-muted-foreground">Best Streak</p>
                 </div>
               </div>
@@ -105,15 +144,17 @@ const Dashboard = () => {
           className="flex flex-wrap gap-4 mb-8"
         >
           <Link to="/create-battle">
-            <Button variant="hero" size="lg">
+            <Button variant="default" size="lg">
               <Plus className="w-5 h-5 mr-2" />
               Create Battle
             </Button>
           </Link>
-          <Button variant="outline" size="lg">
-            <Swords className="w-5 h-5 mr-2" />
-            Find Public Battles
-          </Button>
+          <Link to="/browse-battles">
+            <Button variant="outline" size="lg">
+              <Swords className="w-5 h-5 mr-2" />
+              Find Public Battles
+            </Button>
+          </Link>
         </motion.div>
 
         {/* Battle Tabs */}
@@ -147,16 +188,16 @@ const Dashboard = () => {
           {/* Battle Grid */}
           {userBattles[activeTab].length > 0 ? (
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {userBattles[activeTab].map((battle, i) => (
+              {userBattles[activeTab].map((battle: any, i: number) => (
                 <motion.div
-                  key={battle.id}
+                  key={battle._id || battle.id}
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: i * 0.1 }}
                 >
                   <BattleCard
                     battle={battle}
-                    userParticipant={getUserParticipantData(battle.id)}
+                    userParticipant={getUserParticipantData(battle._id || battle.id)}
                   />
                 </motion.div>
               ))}

@@ -6,6 +6,7 @@ import { Footer } from "@/components/layout/Footer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
+import api from '@/lib/api';
 import { Calendar, Users, Clock, Lock, Globe, Swords } from "lucide-react";
 
 const categories = [
@@ -31,7 +32,9 @@ const CreateBattle = () => {
     name: "",
     category: "Coding",
     description: "",
-    duration: 21,
+    startDate: "",
+    registrationDeadline: "",
+    endDate: "",
     maxParticipants: 6,
     isPublic: true,
     checkInWindow: "6:00 AM - 11:59 PM",
@@ -42,18 +45,48 @@ const CreateBattle = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    
+    if (!formData.name.trim()) {
+      toast({
+        title: "Error",
+        description: "Please enter a battle name",
+        variant: "destructive",
+      });
+      return;
+    }
+
     setIsCreating(true);
 
-    // TODO: Replace with backend API call
-    await new Promise((resolve) => setTimeout(resolve, 1500));
+    try {
+      const battleData = {
+        name: formData.name,
+        description: formData.description || `${formData.category} challenge`,
+        startDate: formData.startDate,
+        registrationDeadline: formData.registrationDeadline || formData.startDate,
+        endDate: formData.endDate,
+        visibility: formData.isPublic ? 'public' : 'private',
+        maxParticipants: formData.maxParticipants,
+      };
 
-    toast({
-      title: "Battle Created!",
-      description: "Your habit battle is ready. Share the link with friends!",
-    });
+      const response = await api.post('/battles', battleData);
+      
+      toast({
+        title: "Success!",
+        description: "Battle created successfully",
+      });
 
-    setIsCreating(false);
-    navigate("/dashboard");
+      // Redirect to battle room
+      navigate(`/battle/${response.data._id}`);
+    } catch (error: any) {
+      console.error('Error creating battle:', error);
+      toast({
+        title: "Error",
+        description: error.response?.data?.message || "Failed to create battle",
+        variant: "destructive",
+      });
+    } finally {
+      setIsCreating(false);
+    }
   };
 
   const categoryEmoji = categories.find((c) => c.id === formData.category)?.emoji || "🎯";
@@ -129,30 +162,50 @@ const CreateBattle = () => {
                 />
               </div>
 
-              {/* Duration */}
+              {/* Battle Dates */}
               <div className="card-gaming p-6">
                 <label className="block text-sm font-medium text-foreground mb-4">
-                  Duration
+                  Battle Schedule
                 </label>
-                <div className="grid grid-cols-3 gap-4">
-                  {durations.map((dur) => (
-                    <button
-                      key={dur.value}
-                      type="button"
-                      onClick={() => setFormData({ ...formData, duration: dur.value as 7 | 21 | 30 })}
-                      className={`p-4 rounded-lg border-2 transition-all text-center ${
-                        formData.duration === dur.value
-                          ? "border-primary bg-primary/10"
-                          : "border-border hover:border-primary/50"
-                      }`}
-                    >
-                      <Calendar className="w-5 h-5 mx-auto mb-2 text-primary" />
-                      <div className="font-display text-lg font-bold text-foreground">
-                        {dur.label}
-                      </div>
-                      <div className="text-xs text-muted-foreground">{dur.description}</div>
-                    </button>
-                  ))}
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-xs text-muted-foreground mb-2">
+                      Start Date & Time
+                    </label>
+                    <Input
+                      type="datetime-local"
+                      value={formData.startDate}
+                      onChange={(e) => setFormData({ ...formData, startDate: e.target.value })}
+                      required
+                      className="w-full"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs text-muted-foreground mb-2">
+                      Registration Deadline (Optional)
+                    </label>
+                    <Input
+                      type="datetime-local"
+                      value={formData.registrationDeadline}
+                      onChange={(e) => setFormData({ ...formData, registrationDeadline: e.target.value })}
+                      className="w-full"
+                    />
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Leave empty to allow registration until battle starts
+                    </p>
+                  </div>
+                  <div>
+                    <label className="block text-xs text-muted-foreground mb-2">
+                      End Date & Time
+                    </label>
+                    <Input
+                      type="datetime-local"
+                      value={formData.endDate}
+                      onChange={(e) => setFormData({ ...formData, endDate: e.target.value })}
+                      required
+                      className="w-full"
+                    />
+                  </div>
                 </div>
               </div>
 
@@ -283,12 +336,23 @@ const CreateBattle = () => {
                   </p>
 
                   {/* Stats */}
-                  <div className="grid grid-cols-3 gap-3 mb-4 text-center">
+                  <div className="grid grid-cols-2 gap-3 mb-4 text-center">
                     <div className="bg-muted/50 rounded-lg p-2">
                       <Calendar className="w-4 h-4 mx-auto mb-1 text-muted-foreground" />
-                      <p className="text-xs text-muted-foreground">Duration</p>
-                      <p className="font-semibold text-foreground">{formData.duration} days</p>
+                      <p className="text-xs text-muted-foreground">Starts</p>
+                      <p className="font-semibold text-foreground text-xs">
+                        {formData.startDate ? new Date(formData.startDate).toLocaleDateString() : 'Not set'}
+                      </p>
                     </div>
+                    <div className="bg-muted/50 rounded-lg p-2">
+                      <Calendar className="w-4 h-4 mx-auto mb-1 text-muted-foreground" />
+                      <p className="text-xs text-muted-foreground">Ends</p>
+                      <p className="font-semibold text-foreground text-xs">
+                        {formData.endDate ? new Date(formData.endDate).toLocaleDateString() : 'Not set'}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3 mb-4 text-center">
                     <div className="bg-muted/50 rounded-lg p-2">
                       <Users className="w-4 h-4 mx-auto mb-1 text-muted-foreground" />
                       <p className="text-xs text-muted-foreground">Players</p>

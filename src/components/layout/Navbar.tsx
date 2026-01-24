@@ -1,25 +1,33 @@
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Swords, User, LogOut, Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
-import { currentUser } from "@/data/mockData";
+import { useAuthStore } from "@/stores/authStore";
 
 export function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
   const location = useLocation();
-  const isAuthenticated = location.pathname !== "/" && location.pathname !== "/login" && location.pathname !== "/register";
+  const navigate = useNavigate();
+  const { user, logout } = useAuthStore();
+  const isAuthenticated = !!user;
+
+  const handleLogout = () => {
+    logout();
+    navigate("/");
+  };
 
   return (
     <nav className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-xl border-b border-border">
       <div className="container mx-auto px-4">
         <div className="flex items-center justify-between h-16">
           {/* Logo */}
-          <Link to="/" className="flex items-center gap-2 group">
-            <div className="relative">
-              <Swords className="w-8 h-8 text-primary transition-transform group-hover:rotate-12" />
-              <div className="absolute inset-0 bg-primary/20 blur-xl rounded-full opacity-0 group-hover:opacity-100 transition-opacity" />
-            </div>
+          <Link to={isAuthenticated ? "/dashboard" : "/"} className="flex items-center gap-3 group">
+            <img 
+              src="/logo.png" 
+              alt="Habit Battle Logo" 
+              className="w-10 h-10 transition-transform group-hover:scale-110"
+            />
             <span className="font-display text-xl font-bold tracking-wider">
               <span className="text-primary">HABIT</span>
               <span className="text-foreground">BATTLE</span>
@@ -69,18 +77,16 @@ export function Navbar() {
                 <div className="flex items-center gap-4 ml-4">
                   <Link to="/profile" className="flex items-center gap-2 group">
                     <img 
-                      src={currentUser.avatar} 
-                      alt={currentUser.username}
+                      src={user.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${user.username}`} 
+                      alt={user.username}
                       className="w-8 h-8 rounded-full border-2 border-primary/50 group-hover:border-primary transition-colors"
                     />
                     <span className="text-sm font-medium text-foreground group-hover:text-primary transition-colors">
-                      {currentUser.username}
+                      {user.username}
                     </span>
                   </Link>
-                  <Button variant="ghost" size="icon" asChild>
-                    <Link to="/">
-                      <LogOut className="w-4 h-4" />
-                    </Link>
+                  <Button variant="ghost" size="icon" onClick={handleLogout}>
+                    <LogOut className="w-4 h-4" />
                   </Button>
                 </div>
               </>
@@ -132,13 +138,12 @@ export function Navbar() {
                   >
                     Profile
                   </Link>
-                  <Link 
-                    to="/" 
-                    className="text-muted-foreground hover:text-foreground transition-colors py-2"
-                    onClick={() => setIsOpen(false)}
+                  <button 
+                    onClick={() => { handleLogout(); setIsOpen(false); }}
+                    className="text-muted-foreground hover:text-foreground transition-colors py-2 text-left"
                   >
                     Logout
-                  </Link>
+                  </button>
                 </>
               ) : (
                 <>

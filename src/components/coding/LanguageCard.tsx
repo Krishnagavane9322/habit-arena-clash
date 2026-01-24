@@ -1,8 +1,9 @@
 import { motion } from 'framer-motion';
-import { ArrowRight, Code2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { CodingLanguage } from '@/data/codingData';
+import { ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { CodingLanguage, getAllProblems } from '@/data/codingData';
+import { useMemo } from 'react';
 
 interface LanguageCardProps {
   language: CodingLanguage;
@@ -10,88 +11,78 @@ interface LanguageCardProps {
 }
 
 export function LanguageCard({ language, index }: LanguageCardProps) {
+  // Calculate real stats from mock data
+  const stats = useMemo(() => {
+    const allProblems = getAllProblems();
+    const langProblems = allProblems.filter(p => p.language === language.id);
+    
+    return {
+      total: langProblems.length,
+      easy: langProblems.filter(p => p.difficulty === 'Easy').length,
+      medium: langProblems.filter(p => p.difficulty === 'Medium').length,
+      hard: langProblems.filter(p => p.difficulty === 'Hard').length,
+    };
+  }, [language.id]);
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: index * 0.1 }}
-      whileHover={{ scale: 1.02, y: -5 }}
-      className="relative group"
+      whileHover={{ y: -8 }}
+      className="group h-full"
     >
-      {/* Glow effect */}
-      <div 
-        className="absolute inset-0 rounded-2xl opacity-0 group-hover:opacity-30 blur-xl transition-opacity duration-500"
-        style={{ backgroundColor: language.color }}
-      />
-      
-      <div className="relative bg-card rounded-2xl border border-border overflow-hidden hover:border-primary/50 transition-all duration-300">
-        {/* Top accent bar */}
-        <div 
-          className="h-1.5 w-full"
-          style={{ background: `linear-gradient(90deg, ${language.color}, ${language.color}80)` }}
-        />
-        
-        <div className="p-6">
-          {/* Icon and language name */}
-          <div className="flex items-start justify-between mb-4">
-            <div className="flex items-center gap-3">
-              <div 
-                className="w-14 h-14 rounded-xl flex items-center justify-center text-3xl"
-                style={{ backgroundColor: `${language.color}20` }}
-              >
-                {language.icon}
-              </div>
-              <div>
-                <h3 className="text-xl font-display font-bold text-foreground">
-                  {language.name}
-                </h3>
-                <p className="text-sm text-muted-foreground">
-                  {language.problemCount} Problems
-                </p>
-              </div>
+      <Link to={`/coding/${language.id}`} className="block h-full">
+        <div className="h-full bg-card rounded-2xl border border-border p-6 hover:border-primary/50 transition-all duration-300 hover:shadow-lg hover:shadow-primary/10 flex flex-col">
+          {/* Icon & Title */}
+          <div className="flex items-center gap-4 mb-4">
+            <div 
+              className="w-16 h-16 rounded-xl flex items-center justify-center text-4xl transition-transform group-hover:scale-110 flex-shrink-0"
+              style={{ backgroundColor: `${language.color}20` }}
+            >
+              {language.icon}
             </div>
-            
-            <Code2 
-              className="w-6 h-6 opacity-50 group-hover:opacity-100 transition-opacity"
-              style={{ color: language.color }}
-            />
+            <div className="flex-1 min-w-0">
+              <h3 className="text-xl font-display font-bold text-foreground group-hover:text-primary transition-colors">
+                {language.name}
+              </h3>
+              <p className="text-sm text-muted-foreground">
+                {stats.total} problems
+              </p>
+            </div>
           </div>
-          
+
           {/* Description */}
-          <p className="text-muted-foreground text-sm mb-6 leading-relaxed">
+          <p className="text-sm text-muted-foreground mb-4 line-clamp-2 flex-1">
             {language.description}
           </p>
-          
+
           {/* Stats */}
-          <div className="flex items-center gap-4 mb-6 text-xs">
-            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-gaming-success/10 text-gaming-success">
-              <span className="w-1.5 h-1.5 rounded-full bg-gaming-success" />
-              Easy: {Math.floor(language.problemCount * 0.4)}
+          <div className="grid grid-cols-3 gap-2 mb-4">
+            <div className="text-center p-2 rounded-lg bg-gaming-success/10">
+              <p className="text-lg font-bold text-gaming-success">{stats.easy}</p>
+              <p className="text-xs text-muted-foreground">Easy</p>
             </div>
-            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-gaming-xp/10 text-gaming-xp">
-              <span className="w-1.5 h-1.5 rounded-full bg-gaming-xp" />
-              Medium: {Math.floor(language.problemCount * 0.4)}
+            <div className="text-center p-2 rounded-lg bg-gaming-xp/10">
+              <p className="text-lg font-bold text-gaming-xp">{stats.medium}</p>
+              <p className="text-xs text-muted-foreground">Medium</p>
             </div>
-            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-gaming-hp/10 text-gaming-hp">
-              <span className="w-1.5 h-1.5 rounded-full bg-gaming-hp" />
-              Hard: {Math.floor(language.problemCount * 0.2)}
+            <div className="text-center p-2 rounded-lg bg-gaming-hp/10">
+              <p className="text-lg font-bold text-gaming-hp">{stats.hard}</p>
+              <p className="text-xs text-muted-foreground">Hard</p>
             </div>
           </div>
-          
-          {/* CTA Button */}
-          <Link to={`/coding/${language.id}`}>
-            <Button 
-              className="w-full group/btn"
-              style={{ 
-                background: `linear-gradient(135deg, ${language.color}, ${language.color}CC)`,
-              }}
-            >
-              View Questions
-              <ArrowRight className="w-4 h-4 ml-2 group-hover/btn:translate-x-1 transition-transform" />
-            </Button>
-          </Link>
+
+          {/* CTA */}
+          <Button 
+            variant="outline" 
+            className="w-full group-hover:bg-primary group-hover:text-primary-foreground group-hover:border-primary transition-all mt-auto"
+          >
+            Start Solving
+            <ArrowRight className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" />
+          </Button>
         </div>
-      </div>
+      </Link>
     </motion.div>
   );
 }

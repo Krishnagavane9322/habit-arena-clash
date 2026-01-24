@@ -124,7 +124,7 @@ export function BattleCard({ battle, userParticipant, className }: BattleCardPro
       )}
 
       {/* Action */}
-      <Link to={`/battle/${battle.id}`}>
+      <Link to={`/battle/${battle._id || battle.id}`}>
         <Button variant="gaming" className="w-full group">
           {battle.status === "active" ? "Enter Battle" : battle.status === "upcoming" ? "View Details" : "View Results"}
           <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />

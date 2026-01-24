@@ -5,29 +5,46 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Swords, Mail, Lock, Eye, EyeOff } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useAuthStore } from "@/stores/authStore";
+import { useGoogleLogin } from "@react-oauth/google";
 
 const Login = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { login, googleLogin, isLoading } = useAuthStore();
+
+  const handleGoogleLogin = useGoogleLogin({
+    onSuccess: async (tokenResponse) => {
+        try {
+            await googleLogin(tokenResponse.access_token); 
+            toast({ title: "Welcome back!", description: "Logged in with Google" });
+            navigate("/dashboard");
+        } catch (err) {
+             toast({ variant: "destructive", title: "Google Login Failed" });
+        }
+    },
+    onError: () => toast({ variant: "destructive", title: "Google Login Failed" })
+  });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsLoading(true);
-
-    // TODO: Replace with backend API call
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-
-    toast({
-      title: "Welcome back, warrior!",
-      description: "You've successfully logged in.",
-    });
-
-    setIsLoading(false);
-    navigate("/dashboard");
+    try {
+      await login({ email, password });
+      toast({
+        title: "Welcome back, warrior!",
+        description: "You've successfully logged in.",
+      });
+      navigate("/dashboard");
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Login failed",
+        description: error.message || "Invalid credentials",
+      });
+    }
   };
 
   return (
@@ -103,9 +120,9 @@ const Login = () => {
 
             {/* Forgot Password */}
             <div className="text-right">
-              <button type="button" className="text-sm text-primary hover:underline">
+              <Link to="/forgot-password" className="text-sm text-primary hover:underline">
                 Forgot password?
-              </button>
+              </Link>
             </div>
 
             {/* Submit */}
@@ -124,8 +141,14 @@ const Login = () => {
             </div>
           </div>
 
-          {/* Google Login (UI only) */}
-          <Button variant="outline" className="w-full" size="lg">
+          {/* Google Login */}
+          <Button 
+            variant="outline" 
+            className="w-full" 
+            size="lg" 
+            type="button"
+            onClick={() => handleGoogleLogin()}
+          >
             <svg className="w-5 h-5 mr-2" viewBox="0 0 24 24">
               <path
                 fill="currentColor"

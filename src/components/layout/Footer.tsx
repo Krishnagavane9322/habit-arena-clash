@@ -1,14 +1,18 @@
 import { Link } from "react-router-dom";
 import { Swords, Twitter, Github, Mail } from "lucide-react";
+import { useAuthStore } from "@/stores/authStore";
 
 export function Footer() {
+  const { user } = useAuthStore();
+  const isAuthenticated = !!user;
+
   return (
     <footer className="bg-card border-t border-border">
       <div className="container mx-auto px-4 py-12">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
           {/* Brand */}
           <div className="space-y-4">
-            <Link to="/" className="flex items-center gap-2">
+            <Link to={isAuthenticated ? "/dashboard" : "/"} className="flex items-center gap-2">
               <Swords className="w-8 h-8 text-primary" />
               <span className="font-display text-xl font-bold tracking-wider">
                 <span className="text-primary">HABIT</span>

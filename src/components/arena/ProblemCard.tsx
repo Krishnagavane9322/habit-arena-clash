@@ -17,7 +17,10 @@ export function ProblemCard({ problem, onSelect }: ProblemCardProps) {
     hard: 'bg-gaming-hp/20 text-gaming-hp border-gaming-hp/30'
   };
 
-  const successRate = Math.round((problem.solvedBy / problem.participants) * 100);
+  // Use actual database fields from Problem model
+  const solvedCount = problem.solvedBy || 0;
+  const submissionsCount = problem.participants || 0;
+  const successRate = submissionsCount > 0 ? Math.round((solvedCount / submissionsCount) * 100) : 0;
 
   return (
     <motion.div
@@ -80,7 +83,7 @@ export function ProblemCard({ problem, onSelect }: ProblemCardProps) {
           </div>
           <div className="flex items-center gap-1 text-muted-foreground">
             <Users className="w-3 h-3" />
-            <span>{problem.participants.toLocaleString()}</span>
+            <span>{submissionsCount.toLocaleString()}</span>
           </div>
         </div>
 
