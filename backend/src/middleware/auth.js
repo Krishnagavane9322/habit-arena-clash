@@ -14,7 +14,11 @@ const auth = async (req, res, next) => {
       throw new ApiError(401, 'Not authorized, no token');
     }
 
+    console.log('[Auth Middleware] Verifying token:', token.substring(0, 10) + '...');
+    console.log('[Auth Middleware] Using secret (first 4):', config.jwt.secret ? config.jwt.secret.substring(0, 4) : 'undefined');
+
     const decoded = jwt.verify(token, config.jwt.secret);
+    console.log('[Auth Middleware] Token decoded successfully, user ID:', decoded.id);
     const user = await User.findById(decoded.id);
 
     if (!user) {
@@ -24,11 +28,12 @@ const auth = async (req, res, next) => {
     req.user = user;
     next();
   } catch (error) {
+    console.error('[Auth Middleware] Verification failed:', error.name, error.message);
     // Handle JWT-specific errors
     if (error.name === 'TokenExpiredError') {
       next(new ApiError(401, 'Token expired, please login again'));
     } else if (error.name === 'JsonWebTokenError') {
-      next(new ApiError(401, 'Invalid token'));
+      next(new ApiError(401, 'Invalid token: ' + error.message));
     } else {
       next(new ApiError(401, 'Not authorized, token failed'));
     }

@@ -1,0 +1,51 @@
+config:
+  target: "https://api.habitarena.com"
+  phases:
+    - duration: 60
+      arrivalRate: 5
+      name: Warm up
+    - duration: 120
+      arrivalRate: 20
+      rampTo: 50
+      name: Ramp up load
+    - duration: 300
+      arrivalRate: 50
+      name: Sustained load
+  plugins:
+    metrics-by-endpoint: {}
+
+scenarios:
+  - name: "User Flow: Login and Leaderboard"
+    flow:
+      - post:
+          url: "/api/auth/login"
+          json:
+            email: "perf_test@example.com"
+            password: "password123"
+          capture:
+            - json: "$.accessToken"
+              as: "token"
+      - get:
+          url: "/api/leaderboard?timeframe=all-time"
+          headers:
+            Authorization: "Bearer {{token}}"
+      - think: 1
+
+  - name: "DSA: Submission Stress"
+    flow:
+      - post:
+          url: "/api/auth/login"
+          json:
+            email: "perf_test@example.com"
+            password: "password123"
+          capture:
+            - json: "$.accessToken"
+              as: "token"
+      - post:
+          url: "/api/dsa/problems/problem-id/submit"
+          headers:
+            Authorization: "Bearer {{token}}"
+          json:
+            language: "javascript"
+            code: "function solve() { return true; }"
+      - think: 2

@@ -24,13 +24,20 @@ api.interceptors.response.use(
     if (error.response?.status === 401) {
       localStorage.removeItem('token');
       localStorage.removeItem('loginTimestamp');
-      // Redirect to login page if not already there
-      if (window.location.pathname !== '/login') {
-        window.location.href = '/login';
+      
+      // List of public paths that shouldn't trigger an automatic redirect to login
+      const publicPaths = ['/', '/login', '/register', '/forgot-password'];
+      const isPublicPath = publicPaths.includes(window.location.pathname) || 
+                           window.location.pathname.startsWith('/reset-password/');
+                           
+        console.log(`[API Interceptor] 401 detected on ${window.location.pathname}. isPublicPath: ${isPublicPath}`);
+        if (!isPublicPath) {
+          console.log('[API Interceptor] Redirecting to /login');
+          window.location.href = '/login';
+        }
       }
+      return Promise.reject(error);
     }
-    return Promise.reject(error);
-  }
 );
 
 export default api;

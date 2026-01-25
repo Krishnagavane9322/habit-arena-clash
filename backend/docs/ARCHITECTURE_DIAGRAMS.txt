@@ -1,0 +1,78 @@
+# ==============================================================================
+# ARCHITECTURE DIAGRAMS - HABIT BATTLE ARENA
+# ==============================================================================
+
+# 1. HIGH-LEVEL SYSTEM ARCHITECTURE
+# ------------------------------------------------------------------------------
+# [Users] --- (HTTPS/WSS) ---> [NGINX Proxy/LB]
+#                                     |
+#            ---------------------------------------------------
+#            |                        |                        |
+#    [API Instance 1]         [API Instance 2]         [API Instance 3]
+#            |                        |                        |
+#            ---------------------------------------------------
+#                                     |
+#            ---------------------------------------------------------------
+#            |                        |                                    |
+#      [Redis Cache]           [Redis Queue]                       [Mongo Replica Set]
+#            |                        |                                    |
+#            -----------------------------------------                     |
+#                                     |              |                     |
+#                             [Worker 1]         [Worker 2]                |
+#                                     |              |                     |
+#                                     --------------------------------------
+#                                               |
+#                                       [JDoodle API Service]
+
+
+# 2. DSA EXECUTION / QUEUE WORKFLOW
+# ------------------------------------------------------------------------------
+# [Client] --1--> [API] --2--> [Redis/Bull Queue] --3--> [Worker]
+#    ^             |                 |                      |
+#    |             |                 |                      |
+#    |             ---4--- [Ack ID]  |                      --5--> [JDoodle API]
+#    |                               |                                |
+#    |                               |                                |
+#    ----------[Result Poll/WS]-------<----------6--- [Update DB] <----
+
+
+# 3. CRON JOB / REDLOCK ARCHITECTURE
+# ------------------------------------------------------------------------------
+# [Interval 1h]
+#      |
+# [Instance A] ---- Acquire 'battle-check' lock ----> [Redis Redlock]
+#      |                                                     |
+#      |                                                     |
+#      | <---- [SUCCESS: Lock Acquired]                      |
+#      |                                                     |
+# [Process HP Cuts]                                   [Instance B]
+#      |                                                |
+# [Release Lock]                                        ---- Fail: Job Running --- X
+
+
+# 4. REDIS-BASED SCALING (WS & CACHE)
+# ------------------------------------------------------------------------------
+# [Socket.IO Client A]  [Socket.IO Client B]
+#          |                    |
+#   [API Instance 1]    [API Instance 2]
+#          |                    |
+#          ------ [Redis Adapter] ------
+#                         |
+#        (Broadcasts events across instances)
+
+
+# 5. CI/CD PIPELINE FLOW
+# ------------------------------------------------------------------------------
+# [Git Push] --> [GH Actions] --> [Lint/Test] --+--> [FAILURE: Stop]
+#                                               |
+#                                               +--> [SUCCESS]
+#                                                       |
+#                                                [Docker Build]
+#                                                       |
+#                                                [Registry Push]
+#                                                       |
+#                                                [SSH Deploy Key]
+#                                                       |
+#                                                [Docker Pull & Restart]
+#                                                       |
+#                                                [Health Verification]

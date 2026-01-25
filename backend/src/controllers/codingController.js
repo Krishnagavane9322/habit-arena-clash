@@ -2,6 +2,18 @@ const catchAsync = require('../utils/catchAsync');
 const { ApiError } = require('../middleware/error');
 const Problem = require('../models/Problem');
 const User = require('../models/User');
+const Submission = require('../models/Submission');
+const judge0Service = require('../services/judge0Service');
+const antiCheatService = require('../services/antiCheatService');
+const logger = require('../config/logger');
+
+// Helper function to check and apply Double XP
+const applyDoubleXP = (user, baseXP) => {
+  const doubleXPActive = user.activePowerups?.some(
+    p => p.type === 'Double XP' && new Date(p.expiresAt) > new Date()
+  );
+  return doubleXPActive ? baseXP * 2 : baseXP;
+};
 
 // Get problems by language
 const getProblems = catchAsync(async (req, res) => {
@@ -51,6 +63,42 @@ const getProblem = catchAsync(async (req, res) => {
   });
 });
 
+// Run code against visible test cases
+const runCode = catchAsync(async (req, res) => {
+  const { code, language, input } = req.body;
+  const problemId = req.params.id;
+  
+  const problem = await Problem.findById(problemId);
+  if (!problem) {
+    throw new ApiError(404, 'Problem not found');
+  }
+  
+  // Get only visible test cases
+  const visibleTests = problem.testCases.filter(tc => !tc.isHidden);
+  
+  if (visibleTests.length === 0) {
+    throw new ApiError(400, 'No visible test cases available');
+  }
+  
+  try {
+    // Run code against visible tests
+    const result = await judge0Service.runTestCases(language, code, visibleTests);
+    
+    res.json({
+      success: true,
+      status: result.status,
+      testResults: result.testResults,
+      totalTests: result.totalTests,
+      passedTests: result.passedTests,
+      executionTime: result.executionTime,
+      memory: result.memory
+    });
+  } catch (error) {
+    logger.error('Code execution error:', error);
+    throw new ApiError(500, `Code execution failed: ${error.message}`);
+  }
+});
+
 // Submit solution
 const submitSolution = catchAsync(async (req, res) => {
   const { code } = req.body;
@@ -62,98 +110,174 @@ const submitSolution = catchAsync(async (req, res) => {
     throw new ApiError(400, 'Please provide a valid solution');
   }
   
-  // Try to find problem in database
-  let problem = await Problem.findOne({ id: problemId });
-  const user = await User.findById(userId);
-  
-  // If problem doesn't exist in DB (mock data only), use default values
+  const problem = await Problem.findById(problemId);
   if (!problem) {
-    // Check if already solved
+    throw new ApiError(404, 'Problem not found');
+  }
+  
+  const user = await User.findById(userId);
+  const language = problem.language; // Use problem's language
+  
+  // Anti-cheat checks
+  const recentSubmissions = await Submission.find({
+    user: userId,
+    problem: problemId,
+    createdAt: { $gte: new Date(Date.now() - 24 * 60 * 60 * 1000) }
+  }).limit(10).sort({ createdAt: -1 });
+  
+  const patternAnalysis = antiCheatService.analyzeSubmissionPattern(recentSubmissions);
+  if (patternAnalysis.suspicious) {
+    logger.warn(`Suspicious submission pattern detected for user ${userId}`);
+  }
+  
+  if (recentSubmissions.length > 0) {
+    const similarityCheck = antiCheatService.checkCodeSimilarity(code, recentSubmissions);
+    if (similarityCheck.isSuspicious && similarityCheck.similarityScore === 100) {
+      throw new ApiError(400, 'Identical code already submitted. Please try a different approach.');
+    }
+  }
+  
+  try {
+    // Run code against ALL test cases
+    const result = await judge0Service.runTestCases(language, code, problem.testCases);
+    
     const alreadySolved = user.dsaSolved.some(
-      s => s.problemId && (s.problemId.toString() === problemId || s.problemId === problemId)
+      s => s.problemId && s.problemId.toString() === problemId
     );
     
     let xpEarned = 0;
-    let firstSolve = false;
+    let isFirstSolve = false;
     
-    if (!alreadySolved) {
-      xpEarned = 50; // Default XP
-      firstSolve = true;
+    // Only award XP if ALL tests pass
+    if (result.status === 'accepted' && !alreadySolved) {
+      xpEarned = applyDoubleXP(user, problem.xpReward || 50);
+      isFirstSolve = true;
       
       user.xp += xpEarned;
       user.level = Math.floor(user.xp / 1000) + 1;
-      // Store as plain object to avoid ObjectId casting
       user.dsaSolved.push({
-        problemId: problemId, // Store string directly
+        problemId: problemId,
         solvedAt: new Date()
       });
-      // Use markModified to ensure Mongoose saves the array
       user.markModified('dsaSolved');
-      await user.save();
       
-      // Check and award badges
+      if (!problem.solvedBy.includes(userId)) {
+        problem.solvedBy.push(userId);
+      }
+      
+      await user.save();
+    }
+    
+    // Update problem stats
+    problem.submissions = (problem.submissions || 0) + 1;
+    problem.successRate = Math.round((problem.solvedBy.length / problem.submissions) * 100);
+    await problem.save();
+    
+    // Create submission record
+    const submission = await Submission.create({
+      user: userId,
+      problem: problemId,
+      code,
+      language,
+      status: result.status,
+      testResults: result.testResults,
+      totalTests: result.totalTests,
+      passedTests: result.passedTests,
+      executionTime: result.executionTime,
+      memory: result.memory,
+      xpEarned,
+      isFirstSolve
+    });
+    
+    // Award badges
+    if (isFirstSolve) {
       const { checkAndAwardBadges } = require('./badgeController');
       await checkAndAwardBadges(userId);
     }
     
-    return res.json({
+    res.json({
       success: true,
-      firstSolve,
+      status: result.status,
+      message: result.status === 'accepted'
+        ? (isFirstSolve ? `Congratulations! You earned +${xpEarned} XP!` : 'All tests passed!')
+        : 'Some tests failed. Keep trying!',
+      testResults: result.testResults,
+      totalTests: result.totalTests,
+      passedTests: result.passedTests,
+      executionTime: result.executionTime,
+      memory: result.memory,
       xpEarned,
-      message: firstSolve 
-        ? `Congratulations! You earned ${xpEarned} XP!` 
-        : 'Solution submitted successfully!'
+      isFirstSolve,
+      submissionId: submission._id
     });
-  }
-  
-  // Problem exists in DB - normal flow
-  const alreadySolved = user.dsaSolved.some(
-    s => s.problemId && s.problemId.toString() === problem._id.toString()
-  );
-  
-  const isValidSubmission = code.trim() !== problem.starterCode?.trim() && 
-                           code.length > 20;
-  
-  if (!isValidSubmission) {
-    throw new ApiError(400, 'Please write a valid solution before submitting');
-  }
-  
-  let xpEarned = 0;
-  let firstSolve = false;
-  
-  if (!alreadySolved) {
-    xpEarned = problem.xpReward || 50;
-    firstSolve = true;
+  } catch (error) {
+    logger.error('Code submission error:', error);
     
-    user.xp += xpEarned;
-    user.level = Math.floor(user.xp / 1000) + 1;
-    user.dsaSolved.push({
-      problemId: problem._id,
-      solvedAt: new Date()
+    // Create failed submission record
+    await Submission.create({
+      user: userId,
+      problem: problemId,
+      code,
+      language: problem.language,
+      status: 'runtime_error',
+      testResults: [],
+      totalTests: problem.testCases.length,
+      passedTests: 0,
+      executionTime: 0,
+      memory: 0,
+      xpEarned: 0,
+      isFirstSolve: false
     });
-    await user.save();
     
-    if (!problem.solvedBy.includes(userId)) {
-      problem.solvedBy.push(userId);
-    }
+    throw new ApiError(500, `Code execution failed: ${error.message}`);
   }
+});
+
+// Get submission history
+const getSubmissionHistory = catchAsync(async (req, res) => {
+  const { problemId } = req.params;
+  const userId = req.user.id;
   
-  problem.submissions = (problem.submissions || 0) + 1;
-  problem.successRate = Math.round((problem.solvedBy.length / problem.submissions) * 100);
-  await problem.save();
+  const submissions = await Submission.find({
+    user: userId,
+    problem: problemId
+  })
+    .sort({ createdAt: -1 })
+    .limit(20)
+    .select('-code')
+    .lean();
   
   res.json({
     success: true,
-    firstSolve,
-    xpEarned,
-    message: firstSolve 
-      ? `Congratulations! You earned +${xpEarned} XP!` 
-      : 'Solution submitted successfully!'
+    submissions
+  });
+});
+
+// Get single submission
+const getSubmission = catchAsync(async (req, res) => {
+  const { id } = req.params;
+  const userId = req.user.id;
+  
+  const submission = await Submission.findOne({
+    _id: id,
+    user: userId
+  });
+  
+  if (!submission) {
+    throw new ApiError(404, 'Submission not found');
+  }
+  
+  res.json({
+    success: true,
+    submission
   });
 });
 
 module.exports = {
   getProblems,
   getProblem,
-  submitSolution
+  runCode,
+  submitSolution,
+  getSubmissionHistory,
+  getSubmission
 };

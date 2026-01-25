@@ -139,6 +139,32 @@ const joinBattle = catchAsync(async (req, res) => {
   res.status(201).json(participant);
 });
 
+const leaveBattle = catchAsync(async (req, res) => {
+  const battle = await Battle.findById(req.params.id);
+  if (!battle) {
+    throw new ApiError(404, 'Battle not found');
+  }
+  
+  const participant = await Participant.findOne({ user: req.user.id, battle: battle._id });
+  if (!participant) {
+    throw new ApiError(404, 'You are not a participant of this battle');
+  }
+  
+  if (!participant.isActive) {
+    throw new ApiError(400, 'You have already left this battle');
+  }
+  
+  // Set participant as inactive (preserves stats)
+  participant.isActive = false;
+  await participant.save();
+  
+  res.json({ 
+    success: true, 
+    message: 'Successfully left the battle',
+    participant
+  });
+});
+
 const checkIn = catchAsync(async (req, res) => {
     const battleId = req.params.id;
     const participant = await Participant.findOne({ user: req.user.id, battle: battleId });
@@ -170,8 +196,8 @@ const checkIn = catchAsync(async (req, res) => {
         image: req.body.image
     });
 
-    // Award XP and update streak
-    participant.xp += 20;
+    // Base XP for check-in
+    let baseXP = 20;
     
     // Auto-increment streak with consecutive day checking
     const yesterday = new Date();
@@ -194,11 +220,24 @@ const checkIn = catchAsync(async (req, res) => {
         participant.streak.longest = participant.streak.current;
     }
     
+    // Add streak bonus XP (2 XP per streak day)
+    const streakBonus = participant.streak.current * 2;
+    baseXP += streakBonus;
+    
+    // Check for Double XP power-up
+    const user = await User.findById(req.user.id);
+    const doubleXPActive = user.activePowerups?.some(
+        p => p.type === 'Double XP' && new Date(p.expiresAt) > new Date()
+    );
+    
+    const finalXP = doubleXPActive ? baseXP * 2 : baseXP;
+    
+    // Award XP
+    participant.xp += finalXP;
     await participant.save();
 
-    // Also update User global stats and sync streak
-    const user = await User.findById(req.user.id);
-    user.xp += 20;
+    // Update User global stats and sync streak
+    user.xp += finalXP;
     user.streak = participant.streak; // Sync streak to user
     await user.save();
 
@@ -206,7 +245,12 @@ const checkIn = catchAsync(async (req, res) => {
     const { checkAndAwardBadges } = require('./badgeController');
     await checkAndAwardBadges(req.user.id);
 
-    res.status(201).json(checkIn);
+    res.status(201).json({
+        ...checkIn.toObject(),
+        xpEarned: finalXP,
+        streakBonus,
+        doubleXPApplied: doubleXPActive
+    });
 });
 
 const getParticipants = catchAsync(async (req, res) => {
@@ -361,6 +405,7 @@ module.exports = {
   getBattles,
   getBattle,
   joinBattle,
+  leaveBattle,
   checkIn,
   getParticipants,
   getLeaderboard,

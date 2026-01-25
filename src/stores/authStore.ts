@@ -36,10 +36,10 @@ export const useAuthStore = create<AuthState>((set) => ({
     set({ isLoading: true, error: null });
     try {
       const response = await api.post('/auth/login', credentials);
-      const { user, token } = response.data;
-      localStorage.setItem('token', token);
+      const { user, accessToken } = response.data;
+      localStorage.setItem('token', accessToken);
       localStorage.setItem('loginTimestamp', Date.now().toString());
-      set({ user, token, isLoading: false });
+      set({ user, token: accessToken, isLoading: false });
     } catch (error: any) {
       set({ 
         isLoading: false, 
@@ -53,10 +53,10 @@ export const useAuthStore = create<AuthState>((set) => ({
       set({ isLoading: true, error: null });
       try {
         const response = await api.post('/auth/google', { token: tokenStr });
-        const { user, token } = response.data;
-        localStorage.setItem('token', token);
+        const { user, accessToken } = response.data;
+        localStorage.setItem('token', accessToken);
         localStorage.setItem('loginTimestamp', Date.now().toString());
-        set({ user, token, isLoading: false });
+        set({ user, token: accessToken, isLoading: false });
       } catch (error: any) {
         set({ 
             isLoading: false, 
@@ -70,10 +70,10 @@ export const useAuthStore = create<AuthState>((set) => ({
     set({ isLoading: true, error: null });
     try {
       const response = await api.post('/auth/register', credentials);
-      const { user, token } = response.data;
-      localStorage.setItem('token', token);
+      const { user, accessToken } = response.data;
+      localStorage.setItem('token', accessToken);
       localStorage.setItem('loginTimestamp', Date.now().toString());
-      set({ user, token, isLoading: false });
+      set({ user, token: accessToken, isLoading: false });
     } catch (error: any) {
       set({ 
         isLoading: false, 
@@ -136,10 +136,10 @@ export const useAuthStore = create<AuthState>((set) => ({
       set({ isLoading: true, error: null });
       try {
           const response = await api.post(`/auth/reset-password/${token}`, { password });
-          const { user, token: newToken } = response.data;
-          localStorage.setItem('token', newToken);
+          const { user, accessToken } = response.data;
+          localStorage.setItem('token', accessToken);
           localStorage.setItem('loginTimestamp', Date.now().toString());
-          set({ user, token: newToken, isLoading: false });
+          set({ user, token: accessToken, isLoading: false });
       } catch (error: any) {
           set({ 
               isLoading: false, 

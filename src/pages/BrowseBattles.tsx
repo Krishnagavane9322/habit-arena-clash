@@ -17,7 +17,7 @@ const BrowseBattles = () => {
   const { data: battles = [], isLoading } = useQuery({
     queryKey: ['public-battles'],
     queryFn: async () => {
-      const res = await api.get('/battles/all');
+      const res = await api.get('/battles');
       return res.data;
     },
     enabled: !!currentUser

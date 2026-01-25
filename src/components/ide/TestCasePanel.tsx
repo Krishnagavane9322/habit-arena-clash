@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion';
-import { CheckCircle, XCircle, Clock, Play } from 'lucide-react';
+import { CheckCircle, XCircle, Clock, Play, AlertTriangle } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { Badge } from '@/components/ui/badge';
 
 export interface TestResult {
   input: string;
@@ -9,6 +10,7 @@ export interface TestResult {
   passed: boolean;
   executionTime?: number;
   error?: string;
+  status?: string;
 }
 
 interface TestCasePanelProps {
@@ -28,6 +30,22 @@ export function TestCasePanel({
 }: TestCasePanelProps) {
   const activeResult = results[activeTestIndex];
   const activeTestCase = testCases[activeTestIndex];
+
+  const getStatusBadge = (status?: string, passed?: boolean) => {
+    if (!status && passed === undefined) return null;
+    
+    if (status === 'compilation_error') {
+      return <Badge variant="destructive" className="text-xs">Compilation Error</Badge>;
+    } else if (status === 'runtime_error') {
+      return <Badge variant="destructive" className="text-xs">Runtime Error</Badge>;
+    } else if (status === 'time_limit_exceeded') {
+      return <Badge variant="destructive" className="text-xs">Time Limit Exceeded</Badge>;
+    } else if (passed) {
+      return <Badge className="bg-gaming-success text-black text-xs">Accepted</Badge>;
+    } else {
+      return <Badge variant="destructive" className="text-xs">Wrong Answer</Badge>;
+    }
+  };
 
   return (
     <div className="bg-muted/30 rounded-lg border border-border overflow-hidden">
@@ -86,8 +104,13 @@ export function TestCasePanel({
           <motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
+            className="space-y-3"
           >
-            <p className="text-xs font-medium text-muted-foreground mb-1">Your Output:</p>
+            <div className="flex items-center justify-between">
+              <p className="text-xs font-medium text-muted-foreground">Your Output:</p>
+              {getStatusBadge(activeResult.status, activeResult.passed)}
+            </div>
+            
             <pre className={cn(
               'rounded-md p-3 text-sm font-mono overflow-x-auto',
               activeResult.passed 
@@ -99,15 +122,22 @@ export function TestCasePanel({
             
             {activeResult.error && (
               <div className="mt-3 p-3 bg-destructive/10 border border-destructive/30 rounded-md">
-                <p className="text-xs font-semibold text-destructive mb-1">Error:</p>
-                <p className="text-sm text-destructive font-mono whitespace-pre-wrap">{activeResult.error}</p>
+                <div className="flex items-start gap-2">
+                  <AlertTriangle className="w-4 h-4 text-destructive mt-0.5 flex-shrink-0" />
+                  <div className="flex-1">
+                    <p className="text-xs font-semibold text-destructive mb-1">Error Details:</p>
+                    <pre className="text-sm text-destructive font-mono whitespace-pre-wrap break-words">
+                      {activeResult.error}
+                    </pre>
+                  </div>
+                </div>
               </div>
             )}
             
-            {activeResult.executionTime && (
-              <p className="text-xs text-muted-foreground mt-2">
-                Execution time: {activeResult.executionTime}ms
-              </p>
+            {activeResult.executionTime !== undefined && (
+              <div className="flex items-center gap-4 text-xs text-muted-foreground">
+                <span>⏱️ Execution time: {activeResult.executionTime.toFixed(2)}ms</span>
+              </div>
             )}
           </motion.div>
         )}

@@ -1,4 +1,6 @@
 import { useState, useCallback } from 'react';
+import * as React from 'react';
+import { EditorMarker } from './CodeEditor';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Play, Send, Lightbulb, Share2, RotateCcw, CheckCircle, XCircle, Copy } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -18,7 +20,8 @@ interface IDEModalProps {
 
 export function IDEModal({ question, onClose, onSolve }: IDEModalProps) {
   const queryClient = useQueryClient();
-  const [code, setCode] = useState(question?.starterCode || '');
+  const [language, setLanguage] = useState<'javascript' | 'python' | 'cpp' | 'java'>('javascript');
+  const [code, setCode] = useState('');
   const [showHints, setShowHints] = useState(false);
   const [isRunning, setIsRunning] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -28,91 +31,121 @@ export function IDEModal({ question, onClose, onSolve }: IDEModalProps) {
   const [isSolved, setIsSolved] = useState(question?.isSolved || false);
   const [showConfetti, setShowConfetti] = useState(false);
   const [allTestsPassed, setAllTestsPassed] = useState<boolean | null>(null);
+  const [markers, setMarkers] = useState<EditorMarker[]>([]);
 
   if (!question) return null;
+
+  const languageOptions = [
+    { value: 'javascript', label: 'JavaScript', icon: '🟨' },
+    { value: 'python', label: 'Python', icon: '🐍' },
+    { value: 'cpp', label: 'C++', icon: '⚙️' },
+    { value: 'java', label: 'Java', icon: '☕' }
+  ] as const;
+
+  // Generate language-specific starter code
+  const getStarterCode = (lang: typeof language, problemTitle: string = 'lengthOfLongestSubstring') => {
+    const functionName = problemTitle || 'solution';
+    
+    switch (lang) {
+      case 'python':
+        return `def ${functionName.replace(/([A-Z])/g, '_$1').toLowerCase().replace(/^_/, '')}(s):
+    """
+    Your solution here
+    """
+    pass`;
+      
+      case 'cpp':
+        return `class Solution {
+public:
+    int ${functionName}(string s) {
+        // Your code here
+        
+    }
+};`;
+      
+      case 'java':
+        return `class Solution {
+    public int ${functionName}(String s) {
+        // Your code here
+        
+    }
+}`;
+      
+      case 'javascript':
+      default:
+        return `function ${functionName}(s) {
+    // Your code here
+    
+}`;
+    }
+  };
+
+  // Initialize code with starter template
+  React.useEffect(() => {
+    if (!code) {
+      setCode(question?.starterCode || getStarterCode(language, question?.functionName));
+    }
+  }, []);
+
+  // Update code when language changes
+  const handleLanguageChange = (newLang: typeof language) => {
+    setLanguage(newLang);
+    // Update code to the new language's starter template
+    setCode(getStarterCode(newLang, question?.functionName));
+    // Clear test results when switching languages
+    setTestResults([]);
+    setConsoleOutputs([]);
+    setAllTestsPassed(null);
+  };
 
   const addConsoleOutput = (type: ConsoleOutput['type'], message: string) => {
     setConsoleOutputs(prev => [...prev, { type, message, timestamp: new Date() }]);
   };
 
-  // Mock code execution - simulates running the code
-  const executeCode = useCallback((testCase: { input: string; expected: string }): TestResult => {
-    const startTime = performance.now();
+  const parseErrorMarkers = (errorText: string, lang: string) => {
+    const newMarkers: EditorMarker[] = [];
     
-    try {
-      // Create a sandboxed execution environment
-      const logs: string[] = [];
-      const mockConsole = {
-        log: (...args: any[]) => logs.push(args.map(a => JSON.stringify(a)).join(' ')),
-      };
+    if (!errorText) return newMarkers;
 
-      // Wrap code in a function and execute
-      const wrappedCode = `
-        ${code}
-        // Auto-detect and call the function
-        const fnMatch = \`${code}\`.match(/function\\s+(\\w+)/);
-        if (fnMatch) {
-          const fnName = fnMatch[1];
-          const fn = eval(fnName);
-          const input = ${testCase.input.includes(',') ? `[${testCase.input}]` : testCase.input};
-          const result = Array.isArray(input) ? fn(...input) : fn(input);
-          return JSON.stringify(result);
-        }
-        return null;
-      `;
+    // Node.js format: solution.js:5 or simply 5:10
+    const nodeRegex = /(?:solution\.js|jdoodle):(\d+)(?::(\d+))?/;
+    // Python format: File "jdoodle.py", line 5
+    const pythonRegex = /File "(?:jdoodle\.py|solution\.py)", line (\d+)/;
+    // C++/Java format: solution.cpp:5:10: error:
+    const cppRegex = /(?:solution|jdoodle)\.(?:cpp|java):(\d+):(\d+):/;
 
-      // Mock execution - in real app, this would use a secure sandbox
-      // For demo, we'll simulate based on some patterns
-      let actual = '';
-      
-      // Simulate execution result based on code content
-      if (code.includes('return') && code.length > question.starterCode.length + 10) {
-        // Check if the solution looks reasonable
-        const hasLoop = code.includes('for') || code.includes('while');
-        const hasCondition = code.includes('if');
-        const hasReturn = code.includes('return');
-        
-        if (hasReturn && (hasLoop || hasCondition || code.includes('map') || code.includes('reduce'))) {
-          // Simulate correct answer with 70% probability for reasonable code
-          actual = Math.random() > 0.3 ? testCase.expected : '"error"';
-        } else {
-          actual = '"incomplete"';
-        }
-      } else {
-        actual = '"no implementation"';
+    const lines = errorText.split('\n');
+    lines.forEach(lineText => {
+      let match;
+      if (lang === 'javascript') match = lineText.match(nodeRegex);
+      else if (lang === 'python') match = lineText.match(pythonRegex);
+      else if (lang === 'cpp' || lang === 'java') match = lineText.match(cppRegex);
+
+      if (match) {
+        const line = parseInt(match[1]);
+        const column = match[2] ? parseInt(match[2]) : 1;
+        newMarkers.push({
+          line,
+          column,
+          message: lineText.trim(),
+          severity: 'error'
+        });
       }
+    });
 
-      const endTime = performance.now();
-      const passed = actual.replace(/\s/g, '') === testCase.expected.replace(/\s/g, '');
+    return newMarkers;
+  };
 
-      return {
-        input: testCase.input,
-        expected: testCase.expected,
-        actual,
-        passed,
-        executionTime: Math.round(endTime - startTime)
-      };
-    } catch (error: any) {
-      return {
-        input: testCase.input,
-        expected: testCase.expected,
-        actual: `Error: ${error.message}`,
-        passed: false,
-        executionTime: 0
-      };
-    }
-  }, [code, question?.starterCode]);
 
   const handleRunCode = async () => {
     setIsRunning(true);
     setConsoleOutputs([]);
     setTestResults([]);
+    setMarkers([]);
     setAllTestsPassed(null);
-    addConsoleOutput('info', 'ℹ️ Running code locally...');
+    addConsoleOutput('info', 'ℹ️ Running code against visible test cases...');
     
-    await new Promise(resolve => setTimeout(resolve, 500));
-    
-    // Simple validation - just check if code has been modified
+    // Simple validation - check if code has been modified
     if (code.trim() === question?.starterCode?.trim() || code.trim().length < 20) {
       addConsoleOutput('error', '\n❌ Please write your solution first!');
       addConsoleOutput('info', 'The starter code needs to be completed.');
@@ -120,8 +153,79 @@ export function IDEModal({ question, onClose, onSolve }: IDEModalProps) {
       return;
     }
     
-    addConsoleOutput('success', '\n✓ Code looks good!');
-    addConsoleOutput('info', 'Click "Submit Solution" to run against all test cases and earn XP.');
+    try {
+      // Import API
+      const api = (await import('@/lib/api')).default;
+      
+      addConsoleOutput('info', 'Executing code on server...');
+      
+      // Call the run endpoint (runs against visible test cases only)
+      const response = await api.post(`/dsa/problems/${(question as any)._id || (question as any).id}/run`, {
+        code,
+        language: language,
+        input: '' // Can be used for custom input later
+      });
+      
+      const { status, testResults: results, totalTests, passedTests } = response.data;
+      
+      // Update test results for display
+      const formattedResults: TestResult[] = results.map((result: any) => ({
+        input: result.input,
+        expected: result.expectedOutput,
+        actual: result.actualOutput,
+        passed: result.passed,
+        executionTime: result.executionTime,
+        error: result.error,
+        status: result.status
+      }));
+      
+      setTestResults(formattedResults);
+      
+      // Parse error markers from the first failure
+      const firstFailure = results.find((r: any) => !r.passed);
+      if (firstFailure?.error) {
+        setMarkers(parseErrorMarkers(firstFailure.error, language));
+      }
+      
+      if (status === 'accepted') {
+        addConsoleOutput('success', `\n✓ All visible test cases passed! (${passedTests}/${totalTests})`);
+        addConsoleOutput('info', 'Click "Submit Solution" to run against all test cases (including hidden) and earn XP.');
+        setAllTestsPassed(true);
+      } else if (status === 'compilation_error') {
+        addConsoleOutput('error', '\n❌ Compilation Error');
+        const firstError = formattedResults.find(r => r.status === 'compilation_error' || r.error);
+        if (firstError?.error) {
+          addConsoleOutput('error', firstError.error);
+        }
+        setAllTestsPassed(false);
+      } else if (status === 'runtime_error') {
+        addConsoleOutput('error', '\n❌ Runtime Error');
+        const firstError = formattedResults.find(r => r.status === 'runtime_error' || r.error);
+        if (firstError?.error) {
+          addConsoleOutput('error', firstError.error);
+        }
+        addConsoleOutput('info', `${passedTests}/${totalTests} test cases passed`);
+        setAllTestsPassed(false);
+      } else if (status === 'time_limit_exceeded') {
+        addConsoleOutput('error', '\n⏱️ Time Limit Exceeded');
+        addConsoleOutput('info', `${passedTests}/${totalTests} test cases passed before timeout`);
+        setAllTestsPassed(false);
+      } else {
+        addConsoleOutput('error', '\n❌ Wrong Answer');
+        const firstError = formattedResults.find(r => !r.passed);
+        if (firstError?.error) {
+          addConsoleOutput('error', firstError.error);
+        }
+        addConsoleOutput('info', `${passedTests}/${totalTests} test cases passed`);
+        setAllTestsPassed(false);
+      }
+      
+    } catch (error: any) {
+      console.error('Run code error:', error);
+      addConsoleOutput('error', `\n❌ Error: ${error.response?.data?.message || error.message}`);
+      setAllTestsPassed(false);
+    }
+    
     setIsRunning(false);
   };
 
@@ -129,6 +233,7 @@ export function IDEModal({ question, onClose, onSolve }: IDEModalProps) {
     setIsSubmitting(true);
     setConsoleOutputs([]);
     setTestResults([]);
+    setMarkers([]);
     addConsoleOutput('info', '📤 Submitting solution...');
     
     // Validate code is not empty or just starter code
@@ -145,18 +250,44 @@ export function IDEModal({ question, onClose, onSolve }: IDEModalProps) {
       const { useAuthStore } = await import('@/stores/authStore');
       const { checkAuth } = useAuthStore.getState();
       
-      addConsoleOutput('info', 'Running test cases on server...');
+      addConsoleOutput('info', 'Running all test cases (including hidden)...');
       
       // Submit to backend
       const response = await api.post(`/dsa/problems/${(question as any)._id || (question as any).id}/submit`, {
-        code
+        code,
+        language: language
       });
       
-      const { success, xpEarned, firstSolve } = response.data;
+      const { success, status, xpEarned, isFirstSolve, testResults: results, totalTests, passedTests, message } = response.data;
       
-      if (success && firstSolve) {
+      // Update test results for display (only show visible test results)
+      if (results && results.length > 0) {
+        const visibleResults = results.filter((r: any) => !r.isHidden);
+        const formattedResults: TestResult[] = visibleResults.map((result: any) => ({
+          input: result.input,
+          expected: result.expectedOutput,
+          actual: result.actualOutput,
+          passed: result.passed,
+          executionTime: result.executionTime,
+          error: result.error,
+          status: result.status
+        }));
+        setTestResults(formattedResults);
+        
+        // Parse error markers from the first failure
+        const firstFailure = results.find((r: any) => !r.passed);
+        if (firstFailure?.error) {
+          setMarkers(parseErrorMarkers(firstFailure.error, language));
+        }
+      }
+      
+      if (status === 'accepted') {
         addConsoleOutput('success', '\n🎉 All test cases passed!');
-        addConsoleOutput('success', `+${xpEarned} XP earned!`);
+        if (isFirstSolve) {
+          addConsoleOutput('success', `+${xpEarned} XP earned!`);
+        } else {
+          addConsoleOutput('info', 'You already solved this problem before.');
+        }
         
         // Refresh user data to show updated XP
         await checkAuth();
@@ -167,19 +298,48 @@ export function IDEModal({ question, onClose, onSolve }: IDEModalProps) {
         
         setAllTestsPassed(true);
         setIsSolved(true);
-        setShowConfetti(true);
+        
+        if (isFirstSolve) {
+          setShowConfetti(true);
+          toast.success(`🎉 Congratulations! +${xpEarned} XP earned!`);
+          setTimeout(() => setShowConfetti(false), 4000);
+        } else {
+          toast.success('✓ All tests passed!');
+        }
+        
         onSolve(question);
-        toast.success(`🎉 Congratulations! +${xpEarned} XP earned!`);
-        setTimeout(() => setShowConfetti(false), 4000);
-      } else if (success && !firstSolve) {
-        addConsoleOutput('success', '\n✓ Solution submitted successfully!');
-        addConsoleOutput('info', 'You already solved this problem before.');
-        setAllTestsPassed(true);
-        toast.info('Solution submitted! (Already solved)');
-      } else {
-        addConsoleOutput('error', '\n❌ Submission failed');
+      } else if (status === 'compilation_error') {
+        addConsoleOutput('error', '\n❌ Compilation Error');
+        const firstError = results?.find((r: any) => r.status === 'compilation_error' || r.error);
+        if (firstError?.error) {
+          addConsoleOutput('error', firstError.error);
+        }
         setAllTestsPassed(false);
-        toast.error('Submission failed. Please try again.');
+        toast.error('Compilation error. Check the console for details.');
+      } else if (status === 'runtime_error') {
+        addConsoleOutput('error', '\n❌ Runtime Error');
+        const firstError = results?.find((r: any) => r.status === 'runtime_error' || r.error);
+        if (firstError?.error) {
+          addConsoleOutput('error', firstError.error);
+        }
+        addConsoleOutput('info', `${passedTests}/${totalTests} test cases passed`);
+        setAllTestsPassed(false);
+        toast.error('Runtime error occurred during execution.');
+      } else if (status === 'time_limit_exceeded') {
+        addConsoleOutput('error', '\n⏱️ Time Limit Exceeded');
+        addConsoleOutput('info', `${passedTests}/${totalTests} test cases passed before timeout`);
+        setAllTestsPassed(false);
+        toast.error('Time limit exceeded. Try optimizing your solution.');
+      } else {
+        addConsoleOutput('error', '\n❌ Wrong Answer');
+        const firstError = results?.find((r: any) => !r.passed);
+        if (firstError?.error) {
+          addConsoleOutput('error', firstError.error);
+        }
+        addConsoleOutput('info', `${passedTests}/${totalTests} test cases passed`);
+        addConsoleOutput('info', 'Check the test case panel to see which tests failed.');
+        setAllTestsPassed(false);
+        toast.error(`${passedTests}/${totalTests} test cases passed. Keep trying!`);
       }
     } catch (error: any) {
       console.error('Submission error:', error);
@@ -192,7 +352,7 @@ export function IDEModal({ question, onClose, onSolve }: IDEModalProps) {
   };
 
   const handleReset = () => {
-    setCode(question.starterCode);
+    setCode(getStarterCode(language, question?.functionName));
     setTestResults([]);
     setConsoleOutputs([]);
     setAllTestsPassed(null);
@@ -306,7 +466,19 @@ export function IDEModal({ question, onClose, onSolve }: IDEModalProps) {
             {/* Code Editor */}
             <div className="flex-1 flex flex-col min-h-0">
               <div className="flex items-center justify-between px-4 py-2 border-b border-border bg-muted/30">
-                <span className="text-sm font-medium text-muted-foreground">JavaScript</span>
+                <div className="flex items-center gap-2">
+                  <select
+                    value={language}
+                    onChange={(e) => handleLanguageChange(e.target.value as any)}
+                    className="bg-background border border-border rounded px-3 py-1 text-sm font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+                  >
+                    {languageOptions.map((lang) => (
+                      <option key={lang.value} value={lang.value}>
+                        {lang.icon} {lang.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
                 <div className="flex items-center gap-2">
                   <Button variant="ghost" size="sm" onClick={handleCopyCode}>
                     <Copy className="w-4 h-4 mr-1" /> Copy
@@ -317,7 +489,7 @@ export function IDEModal({ question, onClose, onSolve }: IDEModalProps) {
                 </div>
               </div>
               <div className="flex-1 min-h-[300px]">
-                <CodeEditor code={code} onChange={setCode} />
+                <CodeEditor code={code} onChange={setCode} language={language} markers={markers} />
               </div>
             </div>
             

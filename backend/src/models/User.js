@@ -30,6 +30,11 @@ const userSchema = mongoose.Schema(
       type: String,
       default: '',
     },
+    bio: {
+      type: String,
+      default: '',
+      maxlength: 500
+    },
     // User Stats (XP, HP, Level)
     xp: {
       type: Number,
@@ -47,20 +52,33 @@ const userSchema = mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Badge',
     }],
+    // Unified power-up schema
     powerups: [{
         type: {
-             type: String,
-             enum: ['Shield', 'Time Freeze', 'Double XP', 'Revive Token'],
+            type: String,
+            enum: ['Shield', 'Time Freeze', 'Double XP', 'Revive Token'],
+            required: true
         },
-        count: {
+        quantity: {
             type: Number,
-            default: 0
+            default: 0,
+            min: 0
+        },
+        lastUsedAt: {
+            type: Date
+        },
+        cooldownUntil: {
+            type: Date
         }
     }],
     activePowerups: [{
         type: {
             type: String,
-            enum: ['Shield', 'Double XP'],
+            enum: ['Shield', 'Double XP', 'Time Freeze'],
+        },
+        activatedAt: {
+            type: Date,
+            default: Date.now
         },
         expiresAt: Date
     }],
@@ -97,14 +115,28 @@ userSchema.methods.isPasswordMatch = async function (password) {
   return bcrypt.compare(password, user.password);
 };
 
+// Auto-exclude sensitive fields from JSON responses
+userSchema.methods.toJSON = function() {
+  const user = this.toObject();
+  delete user.password;
+  delete user.resetPasswordToken;
+  delete user.resetPasswordExpire;
+  return user;
+};
+
 userSchema.pre('save', async function () {
   const user = this;
   if (user.isModified('password')) {
-    user.password = await bcrypt.hash(user.password, 8);
+    user.password = await bcrypt.hash(user.password, 12); // Increased to 12 rounds
   }
   // Recalculate level based on XP
-  user.level = Math.floor(user.xp / 1000);
+  user.level = Math.floor(user.xp / 1000) + 1;
 });
+
+// Add indexes for performance
+userSchema.index({ xp: -1 });
+userSchema.index({ 'statistics.wins': -1 });
+userSchema.index({ 'streak.longest': -1 });
 
 const User = mongoose.model('User', userSchema);
 

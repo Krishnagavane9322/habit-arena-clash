@@ -1,8 +1,15 @@
 const catchAsync = require('../utils/catchAsync');
 const User = require('../models/User');
+const cacheService = require('../services/cacheService');
 
 const getLeaderboard = catchAsync(async (req, res) => {
     const { timeframe = 'all-time' } = req.query;
+    
+    // Try to get from cache first
+    const cached = await cacheService.getLeaderboard('global', timeframe);
+    if (cached) {
+        return res.json({ leaderboard: cached, cached: true });
+    }
     
     let dateFilter = {};
     const now = new Date();
@@ -37,7 +44,10 @@ const getLeaderboard = catchAsync(async (req, res) => {
         badges: [],
     }));
     
-    res.json({ leaderboard });
+    // Cache the result
+    await cacheService.setLeaderboard('global', timeframe, leaderboard);
+    
+    res.json({ leaderboard, cached: false });
 });
 
 const getGlobalLeaderboard = catchAsync(async (req, res) => {

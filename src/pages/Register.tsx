@@ -34,7 +34,7 @@ const Register = () => {
       });
 
       if (response.data.success) {
-        setAuth(response.data.user, response.data.token);
+        setAuth(response.data.user, response.data.accessToken);
         
         toast({
           title: "Account created!",
@@ -61,7 +61,7 @@ const Register = () => {
       });
 
       if (response.data.success) {
-        setAuth(response.data.user, response.data.token);
+        setAuth(response.data.user, response.data.accessToken);
         
         toast({
           title: "Welcome!",

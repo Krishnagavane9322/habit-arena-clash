@@ -1,4 +1,6 @@
 const socketIO = require('socket.io');
+const { createAdapter } = require('@socket.io/redis-adapter');
+const redisClient = require('../config/redis');
 const ChatMessage = require('../models/ChatMessage');
 
 function initializeSocket(server) {
@@ -7,8 +9,19 @@ function initializeSocket(server) {
       origin: process.env.CLIENT_URL || 'http://localhost:8080',
       methods: ['GET', 'POST'],
       credentials: true
-    }
+    },
+    transports: ['websocket', 'polling']
   });
+  
+  // Setup Redis adapter for horizontal scaling
+  try {
+    const pubClient = redisClient.getPublisher();
+    const subClient = redisClient.getSubscriber();
+    io.adapter(createAdapter(pubClient, subClient));
+    console.log('Socket.IO Redis adapter initialized for horizontal scaling');
+  } catch (error) {
+    console.warn('Redis adapter not available, Socket.IO will run in single-instance mode');
+  }
   
   io.on('connection', (socket) => {
     console.log('User connected:', socket.id);

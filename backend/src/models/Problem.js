@@ -80,6 +80,11 @@ const problemSchema = mongoose.Schema(
   }
 );
 
+// Add indexes for performance
+problemSchema.index({ difficulty: 1, category: 1 });
+problemSchema.index({ language: 1 });
+problemSchema.index({ isDailyChallenge: 1, dailyChallengeDate: -1 });
+
 const Problem = mongoose.model('Problem', problemSchema);
 
 module.exports = Problem;

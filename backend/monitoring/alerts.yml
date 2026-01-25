@@ -1,0 +1,57 @@
+groups:
+  - name: habit_arena_alerts
+    interval: 30s
+    rules:
+      - alert: HighResponseTime
+        expr: http_request_duration_seconds{quantile="0.99"} > 2
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High response time detected"
+          description: "99th percentile response time is above 2 seconds"
+
+      - alert: HighErrorRate
+        expr: rate(http_requests_total{status_code=~"5.."}[5m]) > 0.05
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "High error rate detected"
+          description: "Error rate is above 5%"
+
+      - alert: CodeExecutionQueueBacklog
+        expr: queue_size{queue_name="code-execution",status="waiting"} > 100
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Code execution queue backlog"
+          description: "More than 100 jobs waiting in queue"
+
+      - alert: LowCacheHitRate
+        expr: rate(cache_operations_total{result="hit"}[5m]) / rate(cache_operations_total[5m]) < 0.5
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Low cache hit rate"
+          description: "Cache hit rate is below 50%"
+
+      - alert: HighMemoryUsage
+        expr: process_resident_memory_bytes > 1e9
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High memory usage"
+          description: "Memory usage is above 1GB"
+
+      - alert: DatabaseConnectionIssues
+        expr: rate(db_query_duration_seconds_count[1m]) == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "No database queries detected"
+          description: "Possible database connection issue"

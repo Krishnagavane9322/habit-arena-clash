@@ -1,6 +1,4 @@
-const httpStatus = require('http-status'); // Need to install http-status? I'll just use numbers or map if I don't want to install extra deps. Actually I'll just use numbers to keep it simple as I didn't add it to package.json.
-// Wait, I should add http-status or just use numbers. I'll use numbers to be safe with current install list.
-
+const httpStatus = require('http-status');
 const config = require('../config/env');
 const logger = require('../config/logger');
 

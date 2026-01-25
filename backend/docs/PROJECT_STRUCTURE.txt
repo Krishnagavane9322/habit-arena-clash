@@ -1,0 +1,45 @@
+.
+├── .github
+│   └── workflows
+│       └── deploy.yml          # CI/CD Pipeline
+├── docs
+│   ├── ARCHITECTURE.md         # Design Docs
+│   ├── ARCHITECTURE_DIAGRAMS.txt # ASCII Workflows
+│   ├── API.md                  # Endpoint Reference
+│   └── SETUP.md                # Install Guide
+├── docker
+│   ├── mongo
+│   │   └── init-rs.sh          # Replica Set Init Script
+│   └── envs
+│       ├── .env.production     # Grouped Secrets
+│       ├── .env.worker
+│       ├── .env.mongo
+│       └── .env.redis
+├── monitoring
+│   ├── prometheus.yml          # Scrape Config
+│   ├── alerts.yml              # Alerting Rules
+│   └── grafana-dashboard.json  # Analytics
+├── nginx
+│   ├── nginx.production.conf   # Load Balancer & Proxy
+│   └── ssl                     # SSL Certs (Managed by Certbot)
+├── src
+│   ├── api                     # Controllers, Routes, Validations
+│   ├── config                  # Redis, Mongo, Winston Config
+│   ├── jobs                    # Cron & Background Tasks
+│   ├── middleware              # Auth, Sanitization, Metrics
+│   ├── models                  # Mongoose Schemas
+│   ├── queues                  # Bull Queues
+│   ├── services                # Logic Abstractions
+│   ├── socket                  # Real-time Handlers
+│   ├── utils                   # Helpers
+│   ├── workers                 # Job Consuming Logic
+│   └── server.js               # App Entry Point
+├── tests
+│   ├── integration             # Endpoint Tests
+│   ├── unit                    # Logic Tests
+│   ├── load                    # k6 & Artillery Scripts
+│   └── setup.js                # Global Setup
+├── docker-compose.production.yml # Deployment Orchestration
+├── Dockerfile                  # Production Build
+├── ecosystem.config.js         # PM2 Mgmt
+└── package.json                # Dependencies & Scripts

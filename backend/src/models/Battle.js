@@ -88,6 +88,11 @@ battleSchema.pre('save', function() {
   }
 });
 
+// Add indexes for performance
+battleSchema.index({ status: 1 });
+battleSchema.index({ startDate: 1, endDate: 1 });
+battleSchema.index({ creator: 1 });
+
 const Battle = mongoose.model('Battle', battleSchema);
 
 module.exports = Battle;

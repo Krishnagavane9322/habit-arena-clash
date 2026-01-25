@@ -1,13 +1,34 @@
 const catchAsync = require('../utils/catchAsync');
 const { ApiError } = require('../middleware/error');
 const User = require('../models/User');
+const RefreshToken = require('../models/RefreshToken');
 const jwt = require('jsonwebtoken');
 const config = require('../config/env');
+const crypto = require('crypto');
 
-const generateToken = (id) => {
-  return jwt.sign({ id }, config.jwt.secret, {
-    expiresIn: config.jwt.expiration,
+const generateAccessToken = (id) => {
+  return jwt.sign({ id: id.toString() }, config.jwt.secret, {
+    expiresIn: process.env.TOKEN_EXPIRE || '24h',
   });
+};
+
+const generateRefreshToken = async (userId, req) => {
+  const token = crypto.randomBytes(40).toString('hex');
+  const expiresAt = new Date();
+  expiresAt.setDate(expiresAt.getDate() + 7); // 7 days
+
+  await RefreshToken.create({
+    token,
+    user: userId,
+    expiresAt,
+    userAgent: req.headers['user-agent'],
+    ipAddress: req.deviceInfo?.ip || req.ip || req.connection?.remoteAddress,
+    deviceFingerprint: req.deviceInfo?.fingerprint || req.deviceFingerprint,
+    lastSeenAt: new Date(),
+    lastSeenIP: req.deviceInfo?.ip || req.ip || req.connection?.remoteAddress
+  });
+
+  return token;
 };
 
 const register = catchAsync(async (req, res) => {
@@ -22,11 +43,21 @@ const register = catchAsync(async (req, res) => {
   }
 
   const user = await User.create({ name, username, email, password });
-  const token = generateToken(user._id);
+  const accessToken = generateAccessToken(user._id);
+  const refreshToken = await generateRefreshToken(user._id, req);
+
+  // Set refresh token as httpOnly cookie
+  res.cookie('refreshToken', refreshToken, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'strict',
+    maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
+  });
 
   res.status(201).json({
     success: true,
-    token,
+    accessToken,
+    refreshToken,
     user: {
       id: user._id,
       name: user.name,
@@ -53,18 +84,27 @@ const login = catchAsync(async (req, res) => {
   const user = await User.findOne({ email });
 
   if (!user || !(await user.isPasswordMatch(password))) {
-    console.log(`Login failed for ${email}: Invalid credentials or user not found`);
     return res.status(400).json({
         success: false,
         message: 'Invalid email or password'
     });
   }
 
-  const token = generateToken(user._id);
+  const accessToken = generateAccessToken(user._id);
+  const refreshToken = await generateRefreshToken(user._id, req);
+
+  // Set refresh token as httpOnly cookie
+  res.cookie('refreshToken', refreshToken, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'strict',
+    maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
+  });
 
   res.json({
     success: true,
-    token,
+    accessToken,
+    refreshToken,
     user: {
       id: user._id,
       name: user.name,
@@ -81,9 +121,62 @@ const login = catchAsync(async (req, res) => {
   });
 });
 
-const logout = (req, res) => {
+const logout = catchAsync(async (req, res) => {
+  const refreshToken = req.body.refreshToken || req.cookies.refreshToken;
+  
+  if (refreshToken) {
+    // Revoke the refresh token
+    await RefreshToken.findOneAndUpdate(
+      { token: refreshToken },
+      { isRevoked: true }
+    );
+  }
+  
+  // Clear cookie
+  res.clearCookie('refreshToken');
+  
   res.status(200).json({ success: true, message: 'Logged out successfully' });
-};
+});
+
+const refreshAccessToken = catchAsync(async (req, res) => {
+  const refreshToken = req.body.refreshToken || req.cookies.refreshToken;
+  
+  if (!refreshToken) {
+    throw new ApiError(401, 'Refresh token required');
+  }
+  
+  // Find and validate refresh token
+  const tokenDoc = await RefreshToken.findOne({ token: refreshToken }).populate('user');
+  
+  if (!tokenDoc || !tokenDoc.isValid()) {
+    throw new ApiError(401, 'Invalid or expired refresh token');
+  }
+  
+  // Generate new access token
+  const accessToken = generateAccessToken(tokenDoc.user._id);
+  
+  // Optional: Rotate refresh token for better security
+  const newRefreshToken = await generateRefreshToken(tokenDoc.user._id, req);
+  
+  // Revoke old refresh token
+  tokenDoc.isRevoked = true;
+  tokenDoc.replacedBy = newRefreshToken;
+  await tokenDoc.save();
+  
+  // Set new refresh token cookie
+  res.cookie('refreshToken', newRefreshToken, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'strict',
+    maxAge: 7 * 24 * 60 * 60 * 1000
+  });
+  
+  res.json({
+    success: true,
+    accessToken,
+    refreshToken: newRefreshToken
+  });
+});
 
 const getMe = catchAsync(async (req, res) => {
   const user = await User.findById(req.user.id);
@@ -111,12 +204,21 @@ const { OAuth2Client } = require('google-auth-library');
 const client = new OAuth2Client(config.google.clientId);
 
 const googleLogin = catchAsync(async (req, res) => {
+    console.log('[Google Login] Request received');
     const { token } = req.body;
     
+    if (!token) {
+        console.error('[Google Login] No token provided');
+        throw new ApiError(400, 'Google token is required');
+    }
+    
+    console.log('[Google Login] Token received, length:', token.length);
     let name, email, picture;
+    let tokenVerified = false;
 
+    // Method 1: Try verifying as an ID Token (Standard for some flows)
     try {
-        // Method 1: Try verifying as an ID Token (Standard for some flows)
+        console.log('[Google Login] Attempting ID Token verification...');
         const ticket = await client.verifyIdToken({
             idToken: token,
             audience: config.google.clientId
@@ -125,30 +227,52 @@ const googleLogin = catchAsync(async (req, res) => {
         name = payload.name;
         email = payload.email;
         picture = payload.picture;
+        tokenVerified = true;
+        console.log('[Google Login] ID Token verified successfully');
     } catch (idTokenError) {
-        // Method 2: Fallback to Access Token verification (Used by @react-oauth/google Implicit Flow)
+        console.warn("[Google Login] ID Token verification failed:", idTokenError.message);
+    }
+    
+    // Method 2: Fallback to Access Token verification (Used by @react-oauth/google Implicit Flow)
+    if (!tokenVerified) {
         try {
+            console.log('[Google Login] Attempting Access Token verification...');
             const userInfoResponse = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
                 headers: { Authorization: `Bearer ${token}` }
             });
 
             if (!userInfoResponse.ok) {
-                throw new Error('Failed to verify access token');
+                const errorText = await userInfoResponse.text();
+                console.error("[Google Login] UserInfo API failed:", userInfoResponse.status, errorText);
+                throw new ApiError(401, 'Failed to verify Google access token');
             }
 
             const userData = await userInfoResponse.json();
             name = userData.name;
             email = userData.email;
             picture = userData.picture;
+            tokenVerified = true;
+            console.log('[Google Login] Access Token verified successfully');
         } catch (accessTokenError) {
-            console.error("Google verify error:", accessTokenError);
-            throw new Error('Invalid Google Token');
+            console.error("[Google Login] Access Token verification error:", accessTokenError);
+            if (accessTokenError instanceof ApiError) {
+                throw accessTokenError;
+            }
+            throw new ApiError(401, 'Invalid Google Token');
         }
     }
+    
+    if (!tokenVerified || !email) {
+        console.error('[Google Login] Token verification failed completely');
+        throw new ApiError(401, 'Could not verify Google token');
+    }
+
+    console.log('[Google Login] User data retrieved:', { name, email });
 
     let user = await User.findOne({ email });
 
     if (!user) {
+        console.log('[Google Login] Creating new user for:', email);
         // Create new user
         // Generate random password as fallback
         const randomPassword = Math.random().toString(36).slice(-8) + Math.random().toString(36).slice(-8);
@@ -159,13 +283,26 @@ const googleLogin = catchAsync(async (req, res) => {
             password: randomPassword,
             avatar: picture
         });
+        console.log('[Google Login] New user created:', user._id);
+    } else {
+        console.log('[Google Login] Existing user found:', user._id);
     }
 
-    const jwtToken = generateToken(user._id);
+    const accessToken = generateAccessToken(user._id);
+    const refreshToken = await generateRefreshToken(user._id, req);
+
+    // Set refresh token as httpOnly cookie
+    res.cookie('refreshToken', refreshToken, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'strict',
+        maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
+    });
 
     res.json({
         success: true,
-        token: jwtToken,
+        accessToken,
+        refreshToken,
         user: {
             id: user._id,
             name: user.name,
@@ -182,7 +319,6 @@ const googleLogin = catchAsync(async (req, res) => {
     });
 });
 
-const crypto = require('crypto');
 const emailService = require('../services/emailService');
 
 const forgotPassword = catchAsync(async (req, res) => {
@@ -240,12 +376,19 @@ const resetPassword = catchAsync(async (req, res) => {
     user.resetPasswordExpire = undefined;
     await user.save();
 
-    const token = generateToken(user._id);
+    const accessToken = generateAccessToken(user._id);
+    const refreshToken = await generateRefreshToken(user._id, req);
 
     res.status(200).json({
         success: true,
-        token,
-        data: { user }
+        accessToken,
+        refreshToken,
+        user: {
+            id: user._id,
+            name: user.name,
+            username: user.username,
+            email: user.email
+        }
     });
 });
 
@@ -256,5 +399,6 @@ module.exports = {
   getMe,
   googleLogin,
   forgotPassword,
-  resetPassword
+  resetPassword,
+  refreshAccessToken
 };

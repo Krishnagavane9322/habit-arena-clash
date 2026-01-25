@@ -9,15 +9,24 @@ const envVarsSchema = joi
     PORT: joi.number().default(5000),
     MONGO_URI: joi.string().required().description("Mongo DB url"),
     JWT_SECRET: joi.string().required().description("JWT secret key"),
-    TOKEN_EXPIRE: joi
+    REFRESH_SECRET: joi.string().optional().description("Refresh token secret"),
+    ACCESS_TOKEN_EXPIRE: joi
+      .string()
+      .default("15m")
+      .description("Access token expiration"),
+    REFRESH_TOKEN_EXPIRE: joi
       .string()
       .default("7d")
-      .description("days after which tokens expire"),
+      .description("Refresh token expiration"),
     NODE_ENV: joi
       .string()
       .valid("production", "development", "test")
       .default("development"),
     GOOGLE_CLIENT_ID: joi.string().required().description("Google Client ID"),
+    CLIENT_URL: joi.string().default("http://localhost:5173").description("Frontend URL"),
+    JUDGE0_URL: joi.string().optional().description("Judge0 API URL"),
+    JUDGE0_API_KEY: joi.string().optional().description("Judge0 API Key"),
+    JUDGE0_API_HOST: joi.string().optional().description("Judge0 API Host"),
   })
   .unknown();
 
@@ -42,7 +51,10 @@ module.exports = {
   },
   jwt: {
     secret: envVars.JWT_SECRET,
-    expiration: envVars.TOKEN_EXPIRE,
+    refreshSecret: envVars.REFRESH_SECRET || envVars.JWT_SECRET,
+    accessExpiration: envVars.ACCESS_TOKEN_EXPIRE,
+    refreshExpiration: envVars.REFRESH_TOKEN_EXPIRE,
+    expiration: envVars.ACCESS_TOKEN_EXPIRE, // Backward compatibility
   },
   google: {
       clientId: envVars.GOOGLE_CLIENT_ID,
@@ -57,5 +69,13 @@ module.exports = {
           },
       },
       from: process.env.EMAIL_FROM || 'no-reply@habitbattlearena.com',
+  },
+  client: {
+      url: envVars.CLIENT_URL
+  },
+  judge0: {
+      url: envVars.JUDGE0_URL,
+      apiKey: envVars.JUDGE0_API_KEY,
+      apiHost: envVars.JUDGE0_API_HOST
   }
 };

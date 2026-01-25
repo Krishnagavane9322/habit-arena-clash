@@ -29,7 +29,7 @@ const Dashboard = () => {
   const { data: battles = [], isLoading: isBattlesLoading } = useQuery({
     queryKey: ['battles'],
     queryFn: async () => {
-      const res = await api.get('/battles/all');
+      const res = await api.get('/battles');
       return res.data;
     },
     enabled: !!currentUser

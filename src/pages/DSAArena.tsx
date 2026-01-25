@@ -95,7 +95,7 @@ export default function DSAArena() {
   const { data: dailyChallengeData } = useQuery({
     queryKey: ['daily-challenge'],
     queryFn: async () => {
-      const res = await api.get('/dsa/daily-challenge');
+      const res = await api.get('/dsa/daily');
       return res.data.problem;
     },
     enabled: !!user
@@ -105,7 +105,7 @@ export default function DSAArena() {
   const { data: battlesData = [], isLoading: isBattlesLoading } = useQuery({
     queryKey: ['dsa-battles'],
     queryFn: async () => {
-      const res = await api.get('/battles/all');
+      const res = await api.get('/battles');
       // Filter to show only DSA/Coding battles
       const allBattles = res.data || [];
       return allBattles.filter((battle: any) => 
