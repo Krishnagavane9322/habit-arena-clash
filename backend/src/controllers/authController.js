@@ -185,42 +185,41 @@ const googleLogin = catchAsync(async (req, res) => {
 const crypto = require('crypto');
 const emailService = require('../services/emailService');
 
-const forgotPassword = catchAsync(async (req, res) => {
+const forgotPassword = catchAsync(async (req, res, next) => {
   const user = await User.findOne({ email: req.body.email });
-  if (!user) {
-    throw new ApiError(404, 'No user found with this email');
-  }
   
-  // Generate token
-  const resetToken = crypto.randomBytes(32).toString('hex');
-  const passwordResetToken = crypto.createHash('sha256').update(resetToken).digest('hex');
-  
-  // Save to database
-  try {
+  // SECURITY: Fix User Enumeration
+  // We do not reveal if the user exists or not.
+  if (user) {
+    try {
+      // Generate token
+      const resetToken = crypto.randomBytes(32).toString('hex');
+      const passwordResetToken = crypto.createHash('sha256').update(resetToken).digest('hex');
+
+      // Save to database
       user.resetPasswordToken = passwordResetToken;
       user.resetPasswordExpire = Date.now() + 10 * 60 * 1000; // 10 minutes
       await user.save({ validateBeforeSave: false });
-  } catch (error) {
-       console.error("Save Error:", error);
-       return res.status(500).json({ success: false, message: 'Database Save Error: ' + error.message });
-  }
 
-  // Send email
-  try {
+      // Send email
       console.log('Attempting to send reset email...');
       const origin = req.headers.origin || 'http://localhost:5173';
       console.log('Origin:', origin);
       await emailService.sendResetPasswordEmail(user.email, resetToken, origin);
-      
-      res.status(200).json({ success: true, message: 'Token sent to email!' });
-  } catch (err) {
+    } catch (err) {
       // Clean up
       user.resetPasswordToken = undefined;
       user.resetPasswordExpire = undefined;
-      await user.save({ validateBeforeSave: false });
+      await user.save({ validateBeforeSave: false }).catch(() => {});
       
-      return res.status(500).json({ success: false, message: 'Email Error: ' + err.message, stack: err.stack });
+      // SECURITY: Fix Stack Trace Leak
+      // Use next(err) to let centralized error handler handle it securely (hides stack in prod)
+      return next(new ApiError(500, 'Could not send reset email'));
+    }
   }
+
+  // Always return generic success to prevent user enumeration
+  res.status(200).json({ success: true, message: 'If that email address is in our database, we have sent a reset link.' });
 });
 
 const resetPassword = catchAsync(async (req, res) => {
