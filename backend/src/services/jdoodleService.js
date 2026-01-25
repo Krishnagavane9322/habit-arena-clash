@@ -73,16 +73,23 @@ class JDoodleService {
    */
   wrapCode(language, code) {
     if (language === 'javascript') {
-      // Extract function name from code
-      const functionMatch = code.match(/function\s+(\w+)/);
-      const functionName = functionMatch ? functionMatch[1] : 'solution';
+      // Extract function name from code - handles traditional, var/let/const = function, and arrow functions
+      const functionMatch = code.match(/(?:function\s+([a-zA-Z0-9_$]+))|(?:(?:const|let|var)\s+([a-zA-Z0-9_$]+)\s*=\s*(?:function|\([^)]*\)\s*=>|\([a-zA-Z0-9_$]*\)\s*=>))/);
+      const functionName = functionMatch ? (functionMatch[1] || functionMatch[2]) : 'solution';
       
       return `${code}
-
-// Read input and call function
-const input = require('fs').readFileSync(0, 'utf-8').trim();
-const result = ${functionName}(input);
-console.log(result);`;
+ 
+ // Read input and call function
+ const input = require('fs').readFileSync(0, 'utf-8').trim();
+ // Attempt to parse input if it looks like JSON/Array, otherwise use as string
+ let parsedInput;
+ try {
+   parsedInput = JSON.parse(input);
+ } catch (e) {
+   parsedInput = input;
+ }
+ const result = ${functionName}(parsedInput);
+ console.log(typeof result === 'object' ? JSON.stringify(result) : result);`;
     } else if (language === 'python') {
       // Extract function name
       const functionMatch = code.match(/def\s+(\w+)/);
