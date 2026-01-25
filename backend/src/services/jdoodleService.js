@@ -92,16 +92,24 @@ class JDoodleService {
  console.log(typeof result === 'object' ? JSON.stringify(result) : result);`;
     } else if (language === 'python') {
       // Extract function name
-      const functionMatch = code.match(/def\s+(\w+)/);
+      const functionMatch = code.match(/def\s+([a-zA-Z0-9_$]+)/);
       const functionName = functionMatch ? functionMatch[1] : 'solution';
       
       return `${code}
 
 # Read input and call function
-import sys
+import sys, json
 input_data = sys.stdin.read().strip()
-result = ${functionName}(input_data)
-print(result)`;
+try:
+    parsed_input = json.loads(input_data)
+except:
+    parsed_input = input_data
+
+result = ${functionName}(parsed_input)
+if isinstance(result, (dict, list)):
+    print(json.dumps(result))
+else:
+    print(result)`;
     }
     
     // For C++ and Java, return as-is (they handle main() themselves)
