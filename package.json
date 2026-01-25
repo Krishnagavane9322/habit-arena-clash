@@ -5,6 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "start": "node backend/src/server.js",
+    "backend:start": "npm start --prefix backend",
+    "backend:install": "npm install --prefix backend",
     "build": "vite build",
     "build:dev": "vite build --mode development",
     "lint": "eslint .",
