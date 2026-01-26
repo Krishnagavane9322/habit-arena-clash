@@ -1,4 +1,4 @@
-import { Bell } from "lucide-react";
+import { Bell, BellOff } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import api from "@/lib/api";
 import { Button } from "@/components/ui/button";
@@ -80,7 +80,16 @@ export function NotificationBell() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" className="relative">
+        <Button
+          variant="ghost"
+          size="icon"
+          className="relative"
+          aria-label={
+            unreadCount > 0
+              ? `${unreadCount} unread notifications`
+              : "Notifications"
+          }
+        >
           <Bell className="h-5 w-5" />
           {unreadCount > 0 && (
             <span className="absolute -top-1 -right-1 h-5 w-5 rounded-full bg-primary text-xs font-bold text-primary-foreground flex items-center justify-center">
@@ -104,8 +113,9 @@ export function NotificationBell() {
           )}
         </div>
         {notifications.length === 0 ? (
-          <div className="p-4 text-center text-muted-foreground text-sm">
-            No notifications yet
+          <div className="flex flex-col items-center justify-center p-6 text-center text-muted-foreground">
+            <BellOff className="h-8 w-8 mb-2 opacity-50" />
+            <p className="text-sm">No notifications yet</p>
           </div>
         ) : (
           notifications.slice(0, 10).map((notification) => (
