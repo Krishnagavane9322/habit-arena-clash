@@ -3,7 +3,8 @@ import { useParams, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { 
   ArrowLeft, Play, Send, ChevronDown, ChevronUp, 
-  Zap, Clock, CheckCircle, XCircle, Lightbulb
+  Zap, Clock, CheckCircle, XCircle, Lightbulb,
+  Layout, Maximize2, Terminal, Settings2, RotateCcw
 } from 'lucide-react';
 import { Navbar } from '@/components/layout/Navbar';
 import { Button } from '@/components/ui/button';
@@ -15,6 +16,23 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import {
+  ResizableHandle,
+  ResizablePanel,
+  ResizablePanelGroup,
+} from "@/components/ui/resizable";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@/components/ui/tabs";
+import { 
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { CodeEditor } from '@/components/ide/CodeEditor';
 import { TestCasePanel, TestResult } from '@/components/ide/TestCasePanel';
 import XPGainAnimation from '@/components/effects/XPGainAnimation';
@@ -37,6 +55,9 @@ export default function CodingProblemPage() {
   const { toast } = useToast();
   const [expandedExample, setExpandedExample] = useState<number | null>(0);
   const [activeTestIndex, setActiveTestIndex] = useState(0);
+  const [consoleExpanded, setConsoleExpanded] = useState(true);
+  const [consoleTab, setConsoleTab] = useState('testcase');
+  const [localTestCases, setLocalTestCases] = useState<{ input: string, expected: string }[]>([]);
   
   const {
     currentLanguage,
@@ -84,16 +105,23 @@ export default function CodingProblemPage() {
       if (typeof problem.starterCode === 'string') {
         starterCode = problem.starterCode;
       } else if (problem.starterCode && typeof problem.starterCode === 'object') {
-        // Fallback for mock data structure
-        starterCode = problem.starterCode[currentLanguage || problem.language] || '';
+        starterCode = (problem.starterCode as any)[currentLanguage || problem.language] || '';
       }
       
-      if (starterCode) {
+      if (starterCode && !currentCode) {
         setCurrentCode(starterCode);
         resetProblemState();
       }
+
+      // Initialize local test cases
+      if (problem.testCases && localTestCases.length === 0) {
+        setLocalTestCases(problem.testCases.filter((t: any) => !t.isHidden).map((t: any) => ({
+          input: t.input,
+          expected: t.expected || t.expectedOutput
+        })));
+      }
     }
-  }, [problem, currentLanguage, setCurrentLanguage, setCurrentCode, resetProblemState]);
+  }, [problem, currentLanguage, setCurrentLanguage, setCurrentCode, resetProblemState, currentCode, localTestCases.length]);
 
   if (isLoading) {
     return (
@@ -124,6 +152,7 @@ export default function CodingProblemPage() {
   const handleRun = async () => {
     setIsRunning(true);
     setTestResults([]);
+    setConsoleExpanded(true); // Open console when running
     
     if (!currentCode.trim()) {
       toast({
@@ -136,15 +165,14 @@ export default function CodingProblemPage() {
     }
     
     try {
-      // Run code on backend
       const response = await api.post(`/coding/problems/${id}/run`, {
         code: currentCode,
-        language: currentLanguage
+        language: currentLanguage,
+        testCases: localTestCases // Send local test cases
       });
       
       const { testResults: results, passedTests, totalTests } = response.data;
       
-      // Map backend results to frontend TestResult type
       const formattedResults: TestResult[] = results.map((r: any) => ({
         input: r.input,
         expected: r.expectedOutput,
@@ -155,25 +183,18 @@ export default function CodingProblemPage() {
       }));
       
       setTestResults(formattedResults);
+      setConsoleTab('result'); // Switch to result tab
       
       if (passedTests === totalTests) {
         toast({
-          title: "✓ All test cases passed!",
+          title: "All test cases passed!",
           description: "Click Submit to earn XP",
-          className: "bg-gaming-success/10 border-gaming-success/30",
-        });
-      } else {
-        toast({
-          title: `❌ ${totalTests - passedTests} test case(s) failed`,
-          description: "Check results below",
-          variant: "destructive",
         });
       }
     } catch (err: any) {
-      console.error('Run code error:', err);
       toast({
         title: "Execution error",
-        description: err.response?.data?.message || err.message || "Failed to run code",
+        description: err.response?.data?.message || err.message,
         variant: "destructive",
       });
     } finally {
@@ -184,12 +205,9 @@ export default function CodingProblemPage() {
   const handleSubmit = async () => {
     setIsSubmitting(true);
     setTestResults([]);
+    setConsoleExpanded(true); // Open console when submitting
     
     try {
-      // Import API
-      const api = (await import('@/lib/api')).default;
-      
-      // Submit to backend
       const response = await api.post(`/coding/problems/${id}/submit`, {
         code: currentCode
       });
@@ -198,16 +216,9 @@ export default function CodingProblemPage() {
       
       if (success && status === 'accepted') {
         setSubmissionStatus('success');
-        if (isFirstSolve) {
-          triggerXpGain(xpEarned);
-        }
-        toast({
-          title: "🎉 All tests passed!",
-          description: isFirstSolve ? `You earned +${xpEarned} XP!` : "Solution accepted.",
-          className: "bg-gaming-success/10 border-gaming-success/30",
-        });
+        setConsoleTab('result');
+        if (isFirstSolve) triggerXpGain(xpEarned);
         
-        // Show test results from server if available, otherwise mock them
         if (serverResults && serverResults.length > 0) {
           const formattedResults: TestResult[] = serverResults.map((r: any) => ({
             input: r.input,
@@ -218,25 +229,10 @@ export default function CodingProblemPage() {
             error: r.error
           }));
           setTestResults(formattedResults);
-        } else {
-          // Mock test results for UI
-          const mockResults: TestResult[] = (problem.testCases || []).map((tc) => ({
-            input: tc.input,
-            expected: tc.expected || tc.expectedOutput || '',
-            actual: tc.expected || tc.expectedOutput || '',
-            passed: true,
-            executionTime: Math.floor(Math.random() * 30) + 2,
-          }));
-          setTestResults(mockResults);
         }
-      } else if (success && status !== 'accepted') {
+      } else {
         setSubmissionStatus('failed');
-        toast({
-          title: `❌ Submission ${status.replace('_', ' ')}`,
-          description: "Please check your solution and try again.",
-          variant: "destructive",
-        });
-        
+        setConsoleTab('result');
         if (serverResults) {
           const formattedResults: TestResult[] = serverResults.map((r: any) => ({
             input: r.input,
@@ -248,25 +244,37 @@ export default function CodingProblemPage() {
           }));
           setTestResults(formattedResults);
         }
-      } else {
-        setSubmissionStatus('failed');
-        toast({
-          title: "❌ Submission failed",
-          description: "Please check your solution and try again.",
-          variant: "destructive",
-        });
       }
     } catch (error: any) {
-      console.error('Submission error:', error);
       setSubmissionStatus('failed');
       toast({
-        title: "❌ Submission failed",
-        description: error.response?.data?.message || "An error occurred. Please try again.",
+        title: "Submission failed",
+        description: error.response?.data?.message || "An error occurred",
         variant: "destructive",
       });
+    } finally {
+      setIsSubmitting(false);
     }
-    
-    setIsSubmitting(false);
+  };
+
+  const handleReset = () => {
+    let starterCode = '';
+    if (typeof problem.starterCode === 'string') {
+      starterCode = problem.starterCode;
+    } else if (problem.starterCode && typeof problem.starterCode === 'object') {
+      starterCode = (problem.starterCode as any)[currentLanguage || problem.language] || '';
+    }
+    setCurrentCode(starterCode);
+    toast({
+      title: "Code Reset",
+      description: "Editor has been reset to starter code.",
+    });
+  };
+
+  const handleTestCaseChange = (index: number, newInput: string) => {
+    const updated = [...localTestCases];
+    updated[index] = { ...updated[index], input: newInput };
+    setLocalTestCases(updated);
   };
 
   const getLanguageMode = (lang: string) => {
@@ -280,221 +288,191 @@ export default function CodingProblemPage() {
   };
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
+    <div className="min-h-screen bg-background flex flex-col overflow-hidden">
       <Navbar />
       
-      {/* XP Animation */}
       <XPGainAnimation 
         xp={xpGained} 
         show={showXpAnimation} 
         onComplete={hideXpAnimation}
       />
       
-      <main className="flex-1 pt-16">
-        {/* Top bar */}
-        <div className="bg-card border-b border-border px-4 py-3">
-          <div className="container mx-auto flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              <Link 
-                to="/coding"
-                className="text-muted-foreground hover:text-foreground transition-colors"
-              >
-                <ArrowLeft className="w-5 h-5" />
-              </Link>
-              <div>
-                <h1 className="font-semibold text-foreground">{problem.title}</h1>
-                <div className="flex items-center gap-2 text-xs">
-                  <Badge variant="outline" className={cn('text-xs', config.color, config.bg, config.border)}>
-                    {problem.difficulty}
-                  </Badge>
-                  <span className="text-muted-foreground">{problem.topic || problem.category}</span>
-                </div>
-              </div>
-            </div>
-            
-            <div className="flex items-center gap-2">
-              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-gaming-xp/10 text-gaming-xp text-sm font-medium">
-                <Zap className="w-4 h-4" />
-                {problem.xp || problem.xpReward} XP
-              </div>
-            </div>
-          </div>
-        </div>
-        
-        {/* Main content - 2 column layout */}
-        <div className="flex flex-col lg:flex-row h-[calc(100vh-8rem)]">
-          {/* Left Panel - Problem Statement */}
-          <div className="w-full lg:w-1/2 border-r border-border overflow-y-auto">
-            <div className="p-6 space-y-6">
-              {/* Description */}
-              <div>
-                <h2 className="text-lg font-semibold text-foreground mb-3">Description</h2>
-                <p className="text-muted-foreground leading-relaxed">{problem.description}</p>
-              </div>
-              
-              {/* Constraints */}
-              {problem.constraints && problem.constraints.length > 0 && (
-                <div>
-                  <h2 className="text-lg font-semibold text-foreground mb-3">Constraints</h2>
-                  <ul className="space-y-1">
-                    {problem.constraints.map((constraint, index) => (
-                      <li key={index} className="text-sm text-muted-foreground flex items-start gap-2">
-                        <span className="text-primary mt-1">•</span>
-                        <code className="bg-muted px-1.5 py-0.5 rounded text-xs">{constraint}</code>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-              
-              {/* Input/Output Format */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <h3 className="text-sm font-semibold text-foreground mb-2">Input Format</h3>
-                  <p className="text-sm text-muted-foreground">{problem.inputFormat}</p>
-                </div>
-                <div>
-                  <h3 className="text-sm font-semibold text-foreground mb-2">Output Format</h3>
-                  <p className="text-sm text-muted-foreground">{problem.outputFormat}</p>
-                </div>
-              </div>
-              
-              {/* Examples */}
-              {problem.examples && problem.examples.length > 0 && (
-                <div>
-                  <h2 className="text-lg font-semibold text-foreground mb-3">Examples</h2>
-                  <div className="space-y-3">
-                    {problem.examples.map((example, index) => (
-                      <motion.div 
-                        key={index}
-                        className="border border-border rounded-lg overflow-hidden"
-                      >
-                        <button
-                          onClick={() => setExpandedExample(expandedExample === index ? null : index)}
-                          className="w-full flex items-center justify-between p-3 bg-muted/50 hover:bg-muted transition-colors"
-                        >
-                          <span className="text-sm font-medium text-foreground">Example {index + 1}</span>
-                          {expandedExample === index ? (
-                            <ChevronUp className="w-4 h-4 text-muted-foreground" />
-                          ) : (
-                            <ChevronDown className="w-4 h-4 text-muted-foreground" />
-                          )}
-                        </button>
-                        
-                        {expandedExample === index && (
-                          <motion.div
-                            initial={{ height: 0, opacity: 0 }}
-                            animate={{ height: 'auto', opacity: 1 }}
-                            exit={{ height: 0, opacity: 0 }}
-                            className="p-4 space-y-3"
-                          >
-                            <div>
-                              <p className="text-xs font-medium text-muted-foreground mb-1">Input:</p>
-                              <pre className="bg-background rounded p-2 text-sm font-mono text-foreground">
-                                {example.input}
-                              </pre>
-                            </div>
-                            <div>
-                              <p className="text-xs font-medium text-muted-foreground mb-1">Output:</p>
-                              <pre className="bg-background rounded p-2 text-sm font-mono text-gaming-success">
-                                {example.output}
-                              </pre>
-                            </div>
-                            {example.explanation && (
-                              <div className="flex items-start gap-2 p-3 bg-primary/5 rounded-lg border border-primary/20">
-                                <Lightbulb className="w-4 h-4 text-primary mt-0.5" />
-                                <p className="text-sm text-muted-foreground">{example.explanation}</p>
-                              </div>
-                            )}
-                          </motion.div>
-                        )}
-                      </motion.div>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
+      <main className="flex-1 pt-12 flex flex-col h-screen">
+        {/* Top Header */}
+        <div className="bg-card border-b border-border px-4 py-2 flex items-center justify-between shrink-0 h-14">
+          <div className="flex items-center gap-3">
+            <Link to="/coding" className="text-muted-foreground hover:text-foreground">
+              <ArrowLeft className="w-4 h-4" />
+            </Link>
+            <span className="text-sm font-medium border-l border-border pl-3">{problem.title}</span>
+            <Badge variant="outline" className={cn('text-[10px] h-5', config.color, config.bg, config.border)}>
+              {problem.difficulty}
+            </Badge>
           </div>
           
-          {/* Right Panel - IDE */}
-          <div className="w-full lg:w-1/2 flex flex-col">
-            {/* Language Selector & Actions */}
-            <div className="flex items-center justify-between p-3 border-b border-border bg-card">
-              <Select value={currentLanguage} onValueChange={setCurrentLanguage}>
-                <SelectTrigger className="w-40">
-                  <SelectValue placeholder="Language" />
-                </SelectTrigger>
-                <SelectContent>
-                  {codingLanguages.map(lang => (
-                    <SelectItem key={lang.id} value={lang.id}>
-                      <span className="flex items-center gap-2">
-                        <span>{lang.icon}</span>
-                        {lang.name}
-                      </span>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              
-              <div className="flex items-center gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handleRun}
-                  disabled={isRunning || isSubmitting}
-                  className="gap-1.5"
-                >
-                  {isRunning ? (
-                    <Clock className="w-4 h-4 animate-spin" />
-                  ) : (
-                    <Play className="w-4 h-4" />
-                  )}
-                  Run
-                </Button>
-                <Button
-                  size="sm"
-                  onClick={handleSubmit}
-                  disabled={isRunning || isSubmitting}
-                  className={cn(
-                    "gap-1.5",
-                    submissionStatus === 'success' && "bg-gaming-success hover:bg-gaming-success/90"
-                  )}
-                >
-                  {isSubmitting ? (
-                    <Clock className="w-4 h-4 animate-spin" />
-                  ) : submissionStatus === 'success' ? (
-                    <CheckCircle className="w-4 h-4" />
-                  ) : submissionStatus === 'failed' ? (
-                    <XCircle className="w-4 h-4" />
-                  ) : (
-                    <Send className="w-4 h-4" />
-                  )}
-                  Submit
-                </Button>
-              </div>
+          <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1 text-xs text-gaming-xp font-medium bg-gaming-xp/10 px-2 py-1 rounded">
+              <Zap className="w-3 h-3" /> {problem.xpReward} XP
             </div>
-            
-            {/* Code Editor */}
-            <div className="flex-1 min-h-0">
-              <CodeEditor
-                code={currentCode}
-                onChange={setCurrentCode}
-                language={getLanguageMode(currentLanguage)}
-              />
-            </div>
-            
-            {/* Test Case Panel */}
-            <div className="h-64 border-t border-border overflow-y-auto">
-              <TestCasePanel
-                testCases={problem.testCases || []}
-                results={testResults}
-                isRunning={isRunning || isSubmitting}
-                activeTestIndex={activeTestIndex}
-                onSelectTest={setActiveTestIndex}
-              />
-            </div>
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handleReset}>
+                    <RotateCcw className="w-4 h-4" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>Reset Code</TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
           </div>
         </div>
+
+        <ResizablePanelGroup direction="horizontal" className="flex-1">
+          {/* Left: Problem Details */}
+          <ResizablePanel defaultSize={40} minSize={20} className="bg-card border-r border-border">
+            <div className="h-full overflow-y-auto p-6 space-y-8 custom-scrollbar">
+              <section>
+                <div className="flex items-center justify-between mb-4">
+                  <h2 className="text-xl font-bold">Description</h2>
+                </div>
+                <div className="prose prose-invert max-w-none text-muted-foreground leading-relaxed whitespace-pre-wrap">
+                  {problem.description}
+                </div>
+              </section>
+
+              {problem.examples && problem.examples.length > 0 && (
+                <section className="space-y-4">
+                  <h3 className="font-semibold text-foreground border-b border-border pb-2">Examples</h3>
+                  <div className="space-y-4">
+                    {problem.examples.map((example, i) => (
+                      <div key={i} className="space-y-2">
+                        <p className="text-sm font-medium">Example {i + 1}:</p>
+                        <div className="bg-muted/30 rounded-lg p-3 border border-border font-mono text-xs space-y-2">
+                          <div>
+                            <span className="text-muted-foreground">Input: </span>
+                            <span className="text-foreground">{example.input}</span>
+                          </div>
+                          <div>
+                            <span className="text-muted-foreground">Output: </span>
+                            <span className="text-gaming-success">{example.output}</span>
+                          </div>
+                          {example.explanation && (
+                            <div className="pt-2 border-t border-border/50 text-muted-foreground italic">
+                              {example.explanation}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              {problem.constraints && problem.constraints.length > 0 && (
+                <section className="space-y-2">
+                  <h3 className="font-semibold text-foreground">Constraints:</h3>
+                  <ul className="list-disc pl-5 space-y-1 text-sm text-muted-foreground">
+                    {problem.constraints.map((c, i) => (
+                      <li key={i}>{c}</li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+            </div>
+          </ResizablePanel>
+
+          <ResizableHandle withHandle />
+
+          {/* Right: Code Editor & Console */}
+          <ResizablePanel defaultSize={60} minSize={30}>
+            <ResizablePanelGroup direction="vertical">
+              <ResizablePanel defaultSize={consoleExpanded ? 65 : 100} minSize={30}>
+                <div className="flex flex-col h-full bg-background">
+                  {/* Editor Toolbar */}
+                  <div className="flex items-center justify-between px-4 py-2 bg-muted/20 border-b border-border shrink-0">
+                    <Select value={currentLanguage} onValueChange={setCurrentLanguage}>
+                      <SelectTrigger className="h-8 w-32 text-xs bg-background">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {codingLanguages.map(l => (
+                          <SelectItem key={l.id} value={l.id}>{l.name}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+
+                    <div className="flex items-center gap-2">
+                      <Button size="sm" variant="outline" className="h-8 gap-1.5 text-xs" onClick={handleRun} disabled={isRunning || isSubmitting}>
+                        {isRunning ? <Clock className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5 fill-current" />}
+                        Run
+                      </Button>
+                      <Button size="sm" className="h-8 gap-1.5 text-xs bg-gaming-success hover:bg-gaming-success/90 text-background" onClick={handleSubmit} disabled={isRunning || isSubmitting}>
+                        {isSubmitting ? <Clock className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+                        Submit
+                      </Button>
+                    </div>
+                  </div>
+
+                  {/* Editor */}
+                  <div className="flex-1 relative overflow-hidden">
+                    <CodeEditor
+                      code={currentCode}
+                      onChange={setCurrentCode}
+                      language={getLanguageMode(currentLanguage)}
+                    />
+                  </div>
+                </div>
+              </ResizablePanel>
+
+              {consoleExpanded && (
+                <>
+                  <ResizableHandle withHandle />
+                  <ResizablePanel defaultSize={35} minSize={5} maxSize={80}>
+                    <div className="h-full bg-card border-t border-border flex flex-col overflow-hidden">
+                      <div className="flex items-center justify-between px-4 h-10 border-b border-border shrink-0 bg-muted/40">
+                        <div className="flex items-center gap-2">
+                          <Terminal className="w-4 h-4 text-muted-foreground" />
+                          <span className="text-xs font-semibold text-foreground uppercase tracking-wider">Console</span>
+                        </div>
+                        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setConsoleExpanded(false)}>
+                          <ChevronDown className="w-4 h-4" />
+                        </Button>
+                      </div>
+                      
+                      <div className="flex-1 relative">
+                        <TestCasePanel
+                          testCases={localTestCases}
+                          results={testResults}
+                          isRunning={isRunning || isSubmitting}
+                          activeTestIndex={activeTestIndex}
+                          onSelectTest={setActiveTestIndex}
+                          onInputChange={handleTestCaseChange}
+                          activeTab={consoleTab}
+                          onTabChange={setConsoleTab}
+                        />
+                      </div>
+                    </div>
+                  </ResizablePanel>
+                </>
+              )}
+
+              {!consoleExpanded && (
+                <div className="absolute bottom-4 right-4 z-50">
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    className="gap-2 bg-card shadow-lg hover:bg-muted"
+                    onClick={() => setConsoleExpanded(true)}
+                  >
+                    <Terminal className="w-4 h-4" />
+                    Console
+                    <ChevronUp className="w-4 h-4" />
+                  </Button>
+                </div>
+              )}
+            </ResizablePanelGroup>
+          </ResizablePanel>
+        </ResizablePanelGroup>
       </main>
     </div>
   );

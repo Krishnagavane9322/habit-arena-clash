@@ -29,18 +29,18 @@ export function Footer() {
             <h4 className="font-display text-sm uppercase tracking-wider text-foreground mb-4">Product</h4>
             <ul className="space-y-2">
               <li>
-                <Link to="/" className="text-muted-foreground hover:text-primary text-sm transition-colors">
+                <Link to="/how-it-works" className="text-muted-foreground hover:text-primary text-sm transition-colors">
                   How It Works
                 </Link>
               </li>
               <li>
-                <Link to="/" className="text-muted-foreground hover:text-primary text-sm transition-colors">
+                <Link to="/features" className="text-muted-foreground hover:text-primary text-sm transition-colors">
                   Features
                 </Link>
               </li>
               <li>
-                <Link to="/" className="text-muted-foreground hover:text-primary text-sm transition-colors">
-                  Pricing
+                <Link to="/powerups" className="text-muted-foreground hover:text-primary text-sm transition-colors">
+                  Power-Ups Shop
                 </Link>
               </li>
             </ul>
@@ -51,17 +51,17 @@ export function Footer() {
             <h4 className="font-display text-sm uppercase tracking-wider text-foreground mb-4">Company</h4>
             <ul className="space-y-2">
               <li>
-                <Link to="/" className="text-muted-foreground hover:text-primary text-sm transition-colors">
+                <Link to="/about" className="text-muted-foreground hover:text-primary text-sm transition-colors">
                   About
                 </Link>
               </li>
               <li>
-                <Link to="/" className="text-muted-foreground hover:text-primary text-sm transition-colors">
-                  Blog
+                <Link to="/coding" className="text-muted-foreground hover:text-primary text-sm transition-colors">
+                  Coding Arena
                 </Link>
               </li>
               <li>
-                <Link to="/" className="text-muted-foreground hover:text-primary text-sm transition-colors">
+                <Link to="/careers" className="text-muted-foreground hover:text-primary text-sm transition-colors">
                   Careers
                 </Link>
               </li>
@@ -73,17 +73,17 @@ export function Footer() {
             <h4 className="font-display text-sm uppercase tracking-wider text-foreground mb-4">Legal</h4>
             <ul className="space-y-2">
               <li>
-                <Link to="/" className="text-muted-foreground hover:text-primary text-sm transition-colors">
+                <Link to="/privacy" className="text-muted-foreground hover:text-primary text-sm transition-colors">
                   Privacy Policy
                 </Link>
               </li>
               <li>
-                <Link to="/" className="text-muted-foreground hover:text-primary text-sm transition-colors">
+                <Link to="/terms" className="text-muted-foreground hover:text-primary text-sm transition-colors">
                   Terms of Service
                 </Link>
               </li>
               <li>
-                <Link to="/" className="text-muted-foreground hover:text-primary text-sm transition-colors">
+                <Link to="/privacy" className="text-muted-foreground hover:text-primary text-sm transition-colors">
                   Cookie Policy
                 </Link>
               </li>
@@ -93,16 +93,16 @@ export function Footer() {
 
         <div className="flex flex-col md:flex-row items-center justify-between pt-8 mt-8 border-t border-border">
           <p className="text-muted-foreground text-sm">
-            © 2024 HabitBattle. All rights reserved.
+            © 2026 HabitBattle. All rights reserved.
           </p>
           <div className="flex items-center gap-4 mt-4 md:mt-0">
-            <a href="#" className="text-muted-foreground hover:text-primary transition-colors">
+            <a href="https://x.com/KrishnaGav72413" target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-primary transition-colors">
               <Twitter className="w-5 h-5" />
             </a>
-            <a href="#" className="text-muted-foreground hover:text-primary transition-colors">
+            <a href="https://github.com/Krishnagavane9322" target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-primary transition-colors">
               <Github className="w-5 h-5" />
             </a>
-            <a href="#" className="text-muted-foreground hover:text-primary transition-colors">
+            <a href="mailto:krishnagavane26@gmail.com" className="text-muted-foreground hover:text-primary transition-colors">
               <Mail className="w-5 h-5" />
             </a>
           </div>

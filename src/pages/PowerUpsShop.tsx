@@ -20,12 +20,12 @@ interface PowerUp {
 }
 
 const PowerUpsShop = () => {
-  const { user } = useAuthStore();
+  const { user, isLoading: isAuthLoading } = useAuthStore();
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
   // Fetch available power-ups
-  const { data: powerUps = [], isLoading } = useQuery({
+  const { data: powerUps = [], isLoading: isPowerUpsLoading } = useQuery({
     queryKey: ['powerups'],
     queryFn: async () => {
       const response = await api.get('/powerups');
@@ -83,6 +83,17 @@ const PowerUpsShop = () => {
     return "text-primary border-primary";
   };
 
+  if (isAuthLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center space-y-4">
+          <Zap className="w-12 h-12 text-primary animate-pulse mx-auto" />
+          <p className="text-muted-foreground">Authenticating warrior...</p>
+        </div>
+      </div>
+    );
+  }
+
   if (!user) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center gap-4">
@@ -91,6 +102,8 @@ const PowerUpsShop = () => {
       </div>
     );
   }
+
+  const isLoading = isPowerUpsLoading;
 
   return (
     <div className="min-h-screen bg-background">

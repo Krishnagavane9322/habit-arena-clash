@@ -143,11 +143,20 @@ async function main() {
     const inputData = fs.readFileSync(0, 'utf-8').trim();
     if (!inputData) return;
     
-    let parsedInput;
+    let args = [];
     try {
-      parsedInput = JSON.parse(inputData);
+      // Try to parse as a JSON array of arguments (e.g., "[1,2,3], 2")
+      args = JSON.parse("[" + inputData + "]");
+      if (!Array.isArray(args)) throw new Error();
     } catch (e) {
-      parsedInput = inputData;
+      // Fallback: Try to parse as a single JSON value, otherwise treat as raw string
+      let singleArg;
+      try {
+        singleArg = JSON.parse(inputData);
+      } catch (e2) {
+        singleArg = inputData;
+      }
+      args = [singleArg];
     }
     
     let targetFunc;
@@ -167,14 +176,21 @@ async function main() {
       process.exit(1);
     }
     
-    // Smart input conversion for Linked Lists
-    if (Array.isArray(parsedInput) && parsedInput.length > 0 && typeof parsedInput[0] !== 'object') {
-       if (['list', 'head', 'node'].some(k => '${functionName}'.toLowerCase().includes(k))) {
-         parsedInput = arrayToLinkedList(parsedInput);
-       }
-    }
+    // Smart input conversion for Linked Lists (handles both single and multiple args)
+    const listKeywords = ['list', 'head', 'node'];
+    const isListName = listKeywords.some(k => '${functionName}'.toLowerCase().includes(k));
     
-    const result = await targetFunc(parsedInput);
+    args = args.map((arg, idx) => {
+      if (Array.isArray(arg) && arg.length > 0 && typeof arg[0] !== 'object') {
+        // If it's a single arg and name suggests list, or if it's the 1st/2nd arg in a known list problem
+        if (isListName) {
+          return arrayToLinkedList(arg);
+        }
+      }
+      return arg;
+    });
+    
+    const result = await targetFunc(...args);
     
     // Smart output conversion
     let finalResult = result;
@@ -184,7 +200,7 @@ async function main() {
     
     process.stdout.write(typeof finalResult === 'object' ? JSON.stringify(finalResult) : String(finalResult));
   } catch (err) {
-    process.stderr.write(err.message);
+    process.stderr.write(err.stack || err.message);
     process.exit(1);
   }
 }
@@ -245,10 +261,18 @@ def main():
         input_data = sys.stdin.read().strip()
         if not input_data: return
         
+        args = []
         try:
-            parsed_input = json.loads(input_data)
+            # Try to parse as a JSON array of arguments
+            args = json.loads("[" + input_data + "]")
+            if not isinstance(args, list): raise Exception()
         except:
-            parsed_input = input_data
+            # Fallback: Try to parse as a single JSON value, otherwise treat as raw string
+            try:
+                single_arg = json.loads(input_data)
+            except:
+                single_arg = input_data
+            args = [single_arg]
             
         sol_instance = None
         # Correct check for Solution class
@@ -267,12 +291,18 @@ def main():
             raise Exception("Function '${functionName}' not found.")
             
         # Smart input conversion for Linked Lists
-        if isinstance(parsed_input, list) and not any(isinstance(x, (list, dict)) for x in parsed_input):
-            # If function name contains 'list', 'head' or 'Node', try converting
-            if any(k in '${functionName}'.lower() for k in ['list', 'head', 'node']):
-                parsed_input = arrayToLinkedList(parsed_input)
+        list_keywords = ['list', 'head', 'node']
+        is_list_name = any(k in '${functionName}'.lower() for k in list_keywords)
         
-        result = target_func(parsed_input)
+        final_args = []
+        for arg in args:
+            if isinstance(arg, list) and not any(isinstance(x, (list, dict)) for x in arg):
+                if is_list_name:
+                    final_args.append(arrayToLinkedList(arg))
+                    continue
+            final_args.append(arg)
+        
+        result = target_func(*final_args)
         
         # Smart output conversion
         if isinstance(result, ListNode):
@@ -554,9 +584,9 @@ public class Main {
       status,
       statusDescription: statusCode === 200 ? 'Accepted' : 
                         statusCode === 400 ? 'Compilation Error' : 'Runtime Error',
-      stdout: stdout.trim(),
-      stderr: stderr.trim(),
-      compileOutput: compileOutput.trim(),
+      stdout: (stdout || '').toString().trim(),
+      stderr: (stderr || '').toString().trim(),
+      compileOutput: (compileOutput || '').toString().trim(),
       message: '',
       time: parseFloat(cpuTime) || 0, // seconds
       memory: parseInt(memory) || 0, // KB
@@ -580,12 +610,13 @@ public class Main {
 
     for (let i = 0; i < testCases.length; i++) {
       const testCase = testCases[i];
+      const expected = (testCase.expectedOutput || testCase.expected || '').toString().trim();
       
       try {
         const result = await this.executeCode(language, code, testCase.input, functionName);
         
-        const passed = result.status === 'accepted' && 
-                      result.stdout.trim() === testCase.expectedOutput.trim();
+        const actual = (result.stdout || '').toString().trim();
+        const passed = result.status === 'accepted' && actual === expected;
         
         if (passed) passedCount++;
 
@@ -596,8 +627,8 @@ public class Main {
           testCase: i + 1,
           passed,
           input: testCase.input,
-          expectedOutput: testCase.expectedOutput,
-          actualOutput: result.stdout,
+          expectedOutput: expected,
+          actualOutput: actual,
           error: result.stderr || result.compileOutput || result.message,
           executionTime: result.time * 1000, // ms
           memory: result.memory * 1024, // Convert KB to bytes
@@ -609,7 +640,7 @@ public class Main {
           testCase: i + 1,
           passed: false,
           input: testCase.input,
-          expectedOutput: testCase.expectedOutput,
+          expectedOutput: expected,
           actualOutput: '',
           error: error.message,
           executionTime: 0,

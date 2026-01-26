@@ -1,4 +1,6 @@
-import { Link } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
+import { useEffect } from "react";
+import { useAuthStore } from "@/stores/authStore";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Navbar } from "@/components/layout/Navbar";
@@ -9,6 +11,16 @@ import { useQuery } from "@tanstack/react-query";
 import api from "@/lib/api";
 
 const Index = () => {
+  const { user } = useAuthStore();
+  const isAuthenticated = !!user;
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    // If user is authenticated and lands on "/" without a hash, redirect to dashboard
+    if (isAuthenticated && !window.location.hash) {
+      navigate("/dashboard");
+    }
+  }, [isAuthenticated, navigate]);
   // Fetch platform statistics
   const { data: platformStats } = useQuery({
     queryKey: ['platform-stats'],
@@ -139,7 +151,7 @@ const Index = () => {
       </section>
 
       {/* How It Works */}
-      <section className="py-24 bg-card">
+      <section id="how-it-works" className="py-24 bg-card">
         <div className="container mx-auto px-4">
           <div className="text-center mb-16">
             <h2 className="font-display text-3xl md:text-4xl font-bold text-foreground mb-4">
@@ -194,7 +206,7 @@ const Index = () => {
       </section>
 
       {/* Features */}
-      <section className="py-24">
+      <section id="features" className="py-24">
         <div className="container mx-auto px-4">
           <div className="text-center mb-16">
             <h2 className="font-display text-3xl md:text-4xl font-bold text-foreground mb-4">

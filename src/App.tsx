@@ -7,6 +7,7 @@ import { useEffect } from "react";
 import { useAuthStore } from "./stores/authStore";
 
 import Index from "./pages/Index";
+import ScrollToTop from "./components/ScrollToTop";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import ForgotPassword from "./pages/ForgotPassword";
@@ -23,6 +24,12 @@ import CodingLanguageList from "./pages/CodingLanguageList";
 import CodingProblemPage from "./pages/CodingProblemPage";
 import BrowseBattles from "./pages/BrowseBattles";
 import PowerUpsShop from "./pages/PowerUpsShop";
+import About from "./pages/About";
+import PrivacyPolicy from "./pages/PrivacyPolicy";
+import TermsOfService from "./pages/TermsOfService";
+import Careers from "./pages/Careers";
+import HowItWorks from "./pages/HowItWorks";
+import Features from "./pages/Features";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -40,6 +47,7 @@ const App = () => {
           <Toaster />
           <Sonner />
           <BrowserRouter>
+            <ScrollToTop />
             <Routes>
               <Route path="/" element={<Index />} />
               <Route path="/login" element={<Login />} />
@@ -59,6 +67,12 @@ const App = () => {
               <Route path="/coding" element={<CodingHome />} />
               <Route path="/coding/:language" element={<CodingLanguageList />} />
               <Route path="/coding/problem/:id" element={<CodingProblemPage />} />
+              <Route path="/about" element={<About />} />
+              <Route path="/privacy" element={<PrivacyPolicy />} />
+              <Route path="/terms" element={<TermsOfService />} />
+              <Route path="/careers" element={<Careers />} />
+              <Route path="/how-it-works" element={<HowItWorks />} />
+              <Route path="/features" element={<Features />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </BrowserRouter>

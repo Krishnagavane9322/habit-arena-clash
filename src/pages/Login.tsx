@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
@@ -14,7 +14,14 @@ const Login = () => {
   const [showPassword, setShowPassword] = useState(false);
   const navigate = useNavigate();
   const { toast } = useToast();
-  const { login, googleLogin, isLoading } = useAuthStore();
+  const { login, googleLogin, isLoading, user } = useAuthStore();
+  const isAuthenticated = !!user;
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      navigate("/dashboard");
+    }
+  }, [isAuthenticated, navigate]);
 
   const handleGoogleLogin = useGoogleLogin({
     onSuccess: async (tokenResponse) => {
@@ -61,8 +68,8 @@ const Login = () => {
         className="w-full max-w-md relative z-10"
       >
         {/* Logo */}
-        <Link to="/" className="flex items-center justify-center gap-2 mb-8">
-          <Swords className="w-10 h-10 text-primary" />
+        <Link to={isAuthenticated ? "/dashboard" : "/"} className="flex items-center justify-center gap-2 mb-8 group">
+          <Swords className="w-10 h-10 text-primary transition-transform group-hover:scale-110" />
           <span className="font-display text-2xl font-bold tracking-wider">
             <span className="text-primary">HABIT</span>
             <span className="text-foreground">BATTLE</span>
