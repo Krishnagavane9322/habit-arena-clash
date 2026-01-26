@@ -8,7 +8,7 @@ const cookieParser = require('cookie-parser');
 // Global API rate limiter
 const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 100, // 100 requests per windowMs
+  max: 1000, // Increased from 100 to 1000 for production
   message: 'Too many requests from this IP, please try again later.',
   standardHeaders: true,
   legacyHeaders: false,
@@ -65,7 +65,7 @@ const helmetConfig = helmet({
     },
   },
   crossOriginEmbedderPolicy: false,
-  crossOriginOpenerPolicy: { policy: "unsafe-none" }, // explicitly allow popups for OAuth
+  crossOriginOpenerPolicy: { policy: "same-origin-allow-popups" }, // Allow popups for OAuth while maintaining security
   hsts: {
     maxAge: 31536000, 
     includeSubDomains: true,

@@ -3,7 +3,7 @@ const { ApiError } = require('../middleware/error');
 const Problem = require('../models/Problem');
 const User = require('../models/User');
 const Submission = require('../models/Submission');
-const judge0Service = require('../services/judge0Service');
+const jdoodleService = require('../services/jdoodleService');
 const antiCheatService = require('../services/antiCheatService');
 const logger = require('../config/logger');
 
@@ -82,7 +82,7 @@ const runCode = catchAsync(async (req, res) => {
   
   try {
     // Run code against visible tests
-    const result = await judge0Service.runTestCases(language, code, visibleTests);
+    const result = await jdoodleService.runTestCases(language, code, visibleTests, req.body.functionName);
     
     res.json({
       success: true,
@@ -139,7 +139,7 @@ const submitSolution = catchAsync(async (req, res) => {
   
   try {
     // Run code against ALL test cases
-    const result = await judge0Service.runTestCases(language, code, problem.testCases);
+    const result = await jdoodleService.runTestCases(language, code, problem.testCases, req.body.functionName);
     
     const alreadySolved = user.dsaSolved.some(
       s => s.problemId && s.problemId.toString() === problemId

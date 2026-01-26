@@ -147,6 +147,7 @@ const submitSolutionInBattle = catchAsync(async (req, res) => {
     problemId: battle.problem._id,
     code,
     language,
+    functionName: req.body.functionName,
     testCases: battle.problem.testCases,
     type: 'submit'
   });

@@ -43,6 +43,10 @@ const problemSchema = mongoose.Schema(
       type: String,
       default: '',
     },
+    functionName: {
+      type: String,
+      default: '',
+    },
     testCases: [{
       input: String,
       expectedOutput: String,

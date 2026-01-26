@@ -59,7 +59,13 @@ export function CodeEditor({
       'javascript': 'javascript',
       'python': 'python',
       'cpp': 'cpp',
-      'java': 'java'
+      'java': 'java',
+      'csharp': 'csharp',
+      'ruby': 'ruby',
+      'go': 'go',
+      'php': 'php',
+      'swift': 'swift',
+      'rust': 'rust'
     };
     return languageMap[lang] || 'javascript';
   };

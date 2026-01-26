@@ -1,4 +1,5 @@
 const express = require('express');
+const path = require('path');
 const helmet = require('helmet');
 const cors = require('cors');
 const morgan = require('morgan');
@@ -14,6 +15,9 @@ const { metricsMiddleware } = require('./middleware/metrics');
 
 // Initialize express app
 const app = express();
+
+// Enable 'trust proxy' for production (Render/Heroku/etc)
+app.set('trust proxy', 1);
 
 // Initialize services
 const initializeServices = async () => {
@@ -146,6 +150,22 @@ app.use('/badges', require('./routes/badgeRoutes'));
 app.use('/stats', require('./routes/statsRoutes'));
 app.use('/friends', require('./routes/friendRoutes'));
 app.use('/metrics', require('./routes/metricsRoutes')); // Prometheus metrics
+
+// Serve static files from the React app build directory
+const publicPath = path.join(__dirname, '../../dist');
+app.use(express.static(publicPath));
+
+// Handle SPA routing - Send all other requests to index.html
+app.get('*', (req, res, next) => {
+  // If it's an API request that wasn't caught, return 404
+  if (req.originalUrl.startsWith('/api') || 
+      req.originalUrl.startsWith('/auth') || 
+      req.originalUrl.startsWith('/battles') ||
+      req.originalUrl.startsWith('/docs')) {
+    return next();
+  }
+  res.sendFile(path.join(publicPath, 'index.html'));
+});
 
 // Error Handling Middleware
 const { errorConverter, errorHandler } = require('./middleware/error');

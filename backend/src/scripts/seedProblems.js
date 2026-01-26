@@ -10,6 +10,7 @@ const sampleProblems = [
     category: "Arrays",
     tags: ["Array", "Hash Table"],
     xpReward: 50,
+    functionName: "twoSum",
     timeLimit: 15,
     starterCode: `function twoSum(nums, target) {\n  // Your code here\n}`,
     testCases: [
@@ -27,6 +28,7 @@ const sampleProblems = [
     category: "Linked Lists",
     tags: ["Linked List", "Recursion"],
     xpReward: 60,
+    functionName: "reverseList",
     timeLimit: 20,
     starterCode: `function reverseList(head) {\n  // Your code here\n}`,
     testCases: [
@@ -43,6 +45,7 @@ const sampleProblems = [
     category: "Stack",
     tags: ["String", "Stack"],
     xpReward: 55,
+    functionName: "isValid",
     timeLimit: 15,
     starterCode: `function isValid(s) {\n  // Your code here\n}`,
     testCases: [
@@ -61,6 +64,7 @@ const sampleProblems = [
     category: "Binary Search",
     tags: ["Array", "Binary Search"],
     xpReward: 50,
+    functionName: "search",
     timeLimit: 15,
     starterCode: `function search(nums, target) {\n  // Your code here\n}`,
     testCases: [
@@ -77,6 +81,7 @@ const sampleProblems = [
     category: "Sliding Window",
     tags: ["String", "Hash Table", "Sliding Window"],
     xpReward: 100,
+    functionName: "lengthOfLongestSubstring",
     timeLimit: 25,
     starterCode: `function lengthOfLongestSubstring(s) {\n  // Your code here\n}`,
     testCases: [
@@ -94,6 +99,7 @@ const sampleProblems = [
     category: "Arrays",
     tags: ["Array", "Sorting"],
     xpReward: 110,
+    functionName: "merge",
     timeLimit: 30,
     starterCode: `function merge(intervals) {\n  // Your code here\n}`,
     testCases: [
@@ -110,6 +116,7 @@ const sampleProblems = [
     category: "Design",
     tags: ["Hash Table", "Linked List", "Design"],
     xpReward: 120,
+    functionName: "LRUCache",
     timeLimit: 35,
     starterCode: `class LRUCache {\n  constructor(capacity) {\n    // Your code here\n  }\n  \n  get(key) {\n    // Your code here\n  }\n  \n  put(key, value) {\n    // Your code here\n  }\n}`,
     testCases: [
@@ -125,6 +132,7 @@ const sampleProblems = [
     category: "Graph",
     tags: ["Hash Table", "String", "BFS"],
     xpReward: 200,
+    functionName: "ladderLength",
     timeLimit: 45,
     starterCode: `function ladderLength(beginWord, endWord, wordList) {\n  // Your code here\n}`,
     testCases: [
@@ -141,6 +149,7 @@ const sampleProblems = [
     category: "Binary Search",
     tags: ["Array", "Binary Search", "Divide and Conquer"],
     xpReward: 250,
+    functionName: "findMedianSortedArrays",
     timeLimit: 50,
     starterCode: `function findMedianSortedArrays(nums1, nums2) {\n  // Your code here\n}`,
     testCases: [
@@ -157,6 +166,7 @@ const sampleProblems = [
     category: "Two Pointers",
     tags: ["Array", "Two Pointers", "Dynamic Programming"],
     xpReward: 220,
+    functionName: "trap",
     timeLimit: 40,
     starterCode: `function trap(height) {\n  // Your code here\n}`,
     testCases: [

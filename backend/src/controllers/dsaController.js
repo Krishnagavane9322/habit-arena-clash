@@ -98,7 +98,7 @@ const getDailyChallenge = catchAsync(async (req, res) => {
 
 // Run code against visible test cases only
 const runCode = catchAsync(async (req, res) => {
-  const { code, language, input } = req.body;
+  const { code, language, input, functionName } = req.body;
   const problemId = req.params.id;
   const userId = req.user.id;
   
@@ -108,15 +108,11 @@ const runCode = catchAsync(async (req, res) => {
   }
   
   // Get only visible test cases
-  const visibleTests = problem.testCases.filter(tc => !tc.isHidden);
-  
-  if (visibleTests.length === 0) {
-    throw new ApiError(400, 'No visible test cases available');
-  }
+  const visibleTests = problem.testCases.filter(t => !t.isHidden).slice(0, 3);
   
   try {
     // Run code against visible tests
-    const result = await jdoodleService.runTestCases(language, code, visibleTests);
+    const result = await jdoodleService.runTestCases(language, code, visibleTests, functionName);
     
     res.json({
       success: true,
@@ -135,7 +131,7 @@ const runCode = catchAsync(async (req, res) => {
 
 // Submit solution - runs all tests including hidden
 const submitSolution = catchAsync(async (req, res) => {
-  const { code, language } = req.body;
+  const { code, language, functionName } = req.body;
   const problemId = req.params.id;
   const userId = req.user.id;
   
@@ -170,7 +166,7 @@ const submitSolution = catchAsync(async (req, res) => {
   
   try {
     // Run code against ALL test cases (visible + hidden)
-    const result = await jdoodleService.runTestCases(language, code, problem.testCases);
+    const result = await jdoodleService.runTestCases(language, code, problem.testCases, functionName);
     
     // Check if already solved
     const alreadySolved = user.dsaSolved.some(

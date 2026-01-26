@@ -20,7 +20,7 @@ interface IDEModalProps {
 
 export function IDEModal({ question, onClose, onSolve }: IDEModalProps) {
   const queryClient = useQueryClient();
-  const [language, setLanguage] = useState<'javascript' | 'python' | 'cpp' | 'java'>('javascript');
+  const [language, setLanguage] = useState<'javascript' | 'python' | 'cpp' | 'java' | 'csharp' | 'ruby' | 'go' | 'php' | 'swift' | 'rust'>('javascript');
   const [code, setCode] = useState('');
   const [showHints, setShowHints] = useState(false);
   const [isRunning, setIsRunning] = useState(false);
@@ -39,7 +39,13 @@ export function IDEModal({ question, onClose, onSolve }: IDEModalProps) {
     { value: 'javascript', label: 'JavaScript', icon: '🟨' },
     { value: 'python', label: 'Python', icon: '🐍' },
     { value: 'cpp', label: 'C++', icon: '⚙️' },
-    { value: 'java', label: 'Java', icon: '☕' }
+    { value: 'java', label: 'Java', icon: '☕' },
+    { value: 'csharp', label: 'C#', icon: '🔷' },
+    { value: 'ruby', label: 'Ruby', icon: '💎' },
+    { value: 'go', label: 'Go', icon: '🐹' },
+    { value: 'php', label: 'PHP', icon: '🐘' },
+    { value: 'swift', label: 'Swift', icon: '🍎' },
+    { value: 'rust', label: 'Rust', icon: '🦀' }
   ] as const;
 
   // Generate language-specific starter code
@@ -48,24 +54,97 @@ export function IDEModal({ question, onClose, onSolve }: IDEModalProps) {
     
     switch (lang) {
       case 'python':
-        return `def ${functionName.replace(/([A-Z])/g, '_$1').toLowerCase().replace(/^_/, '')}(s):
-    """
-    Your solution here
-    """
-    pass`;
+        return `# Definition for singly-linked list.
+# class ListNode:
+#     def __init__(self, val=0, next=None):
+#         self.val = val
+#         self.next = next
+
+class Solution:
+    def ${functionName}(self, head: ListNode) -> ListNode:
+        """
+        Your solution here
+        """
+        pass`;
       
       case 'cpp':
-        return `class Solution {
+        return `/**
+ * Definition for singly-linked list.
+ * struct ListNode {
+ *     int val;
+ *     ListNode *next;
+ *     ListNode() : val(0), next(nullptr) {}
+ *     ListNode(int x) : val(x), next(nullptr) {}
+ *     ListNode(int x, ListNode *next) : val(x), next(next) {}
+ * };
+ */
+class Solution {
 public:
-    int ${functionName}(string s) {
+    ListNode* ${functionName}(ListNode* head) {
         // Your code here
         
     }
 };`;
       
       case 'java':
+        return `/**
+ * Definition for singly-linked list.
+ * public class ListNode {
+ *     int val;
+ *     ListNode next;
+ *     ListNode() {}
+ *     ListNode(int val) { this.val = val; }
+ *     ListNode(int val, ListNode next) { this.val = val; this.next = next; }
+ * }
+ */
+class Solution {
+    public ListNode ${functionName}(ListNode head) {
+        // Your code here
+        
+    }
+}`;
+
+      case 'csharp':
+        return `public class Solution {
+    public int ${functionName}(string s) {
+        // Your code here
+        
+    }
+}`;
+
+      case 'ruby':
+        return `def ${functionName}(s)
+    # Your code here
+    
+end`;
+
+      case 'go':
+        return `func ${functionName}(s string) int {
+    // Your code here
+    
+}`;
+
+      case 'php':
+        return `<?php
+class Solution {
+    function ${functionName}($s) {
+        // Your code here
+        
+    }
+}
+?>`;
+
+      case 'swift':
         return `class Solution {
-    public int ${functionName}(String s) {
+    func ${functionName}(_ s: String) -> Int {
+        // Your code here
+        
+    }
+}`;
+
+      case 'rust':
+        return `impl Solution {
+    pub fn ${functionName}(s: String) -> i32 {
         // Your code here
         
     }
@@ -73,10 +152,21 @@ public:
       
       case 'javascript':
       default:
-        return `function ${functionName}(s) {
+        return `/**
+ * Definition for singly-linked list.
+ * function ListNode(val, next) {
+ *     this.val = (val===undefined ? 0 : val)
+ *     this.next = (next===undefined ? null : next)
+ * }
+ */
+/**
+ * @param {ListNode} head
+ * @return {ListNode}
+ */
+var ${functionName} = function(head) {
     // Your code here
     
-}`;
+};`;
     }
   };
 
@@ -159,11 +249,11 @@ public:
       
       addConsoleOutput('info', 'Executing code on server...');
       
-      // Call the run endpoint (runs against visible test cases only)
       const response = await api.post(`/dsa/problems/${(question as any)._id || (question as any).id}/run`, {
         code,
         language: language,
-        input: '' // Can be used for custom input later
+        input: '', // Can be used for custom input later
+        functionName: (question as any).functionName
       });
       
       const { status, testResults: results, totalTests, passedTests } = response.data;
@@ -252,10 +342,10 @@ public:
       
       addConsoleOutput('info', 'Running all test cases (including hidden)...');
       
-      // Submit to backend
       const response = await api.post(`/dsa/problems/${(question as any)._id || (question as any).id}/submit`, {
         code,
-        language: language
+        language: language,
+        functionName: (question as any).functionName
       });
       
       const { success, status, xpEarned, isFirstSolve, testResults: results, totalTests, passedTests, message } = response.data;

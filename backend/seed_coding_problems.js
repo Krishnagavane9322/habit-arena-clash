@@ -10,6 +10,7 @@ const codingProblems = [
     difficulty: 'easy',
     category: 'Arrays',
     language: 'javascript',
+    functionName: 'twoSum',
     xpReward: 50,
     timeLimit: 30,
     starterCode: `function twoSum(nums, target) {
@@ -30,6 +31,7 @@ const codingProblems = [
     difficulty: 'easy',
     category: 'Strings',
     language: 'javascript',
+    functionName: 'reverseString',
     xpReward: 40,
     timeLimit: 20,
     starterCode: `function reverseString(s) {
@@ -47,6 +49,7 @@ const codingProblems = [
     difficulty: 'easy',
     category: 'Strings',
     language: 'javascript',
+    functionName: 'isPalindrome',
     xpReward: 50,
     timeLimit: 25,
     starterCode: `function isPalindrome(s) {
@@ -65,6 +68,7 @@ const codingProblems = [
     difficulty: 'medium',
     category: 'Dynamic Programming',
     language: 'javascript',
+    functionName: 'maxSubArray',
     xpReward: 100,
     timeLimit: 40,
     starterCode: `function maxSubArray(nums) {
@@ -86,6 +90,7 @@ const codingProblems = [
     difficulty: 'easy',
     category: 'Math',
     language: 'python',
+    functionName: 'fib',
     xpReward: 50,
     timeLimit: 25,
     starterCode: `def fib(n):
@@ -104,6 +109,7 @@ const codingProblems = [
     difficulty: 'easy',
     category: 'Linked Lists',
     language: 'python',
+    functionName: 'mergeTwoLists',
     xpReward: 60,
     timeLimit: 30,
     starterCode: `class ListNode:
@@ -126,6 +132,7 @@ def mergeTwoLists(list1, list2):
     difficulty: 'medium',
     category: 'Dynamic Programming',
     language: 'python',
+    functionName: 'longestCommonSubsequence',
     xpReward: 120,
     timeLimit: 45,
     starterCode: `def longestCommonSubsequence(text1, text2):
@@ -138,6 +145,31 @@ def mergeTwoLists(list1, list2):
     ],
     tags: ['string', 'dynamic-programming']
   },
+  {
+    title: 'Reverse Linked List',
+    description: 'Given the head of a singly linked list, reverse the list, and return the reversed list.',
+    difficulty: 'easy',
+    category: 'Linked Lists',
+    language: 'python',
+    functionName: 'reverseList',
+    xpReward: 60,
+    timeLimit: 30,
+    starterCode: `# Definition for singly-linked list.
+# class ListNode:
+#     def __init__(self, val=0, next=None):
+#         self.val = val
+#         self.next = next
+
+class Solution:
+    def reverseList(self, head: ListNode) -> ListNode:
+        # Your code here
+        pass`,
+    testCases: [
+      { input: '[1,2,3,4,5]', expectedOutput: '[5,4,3,2,1]' },
+      { input: '[1,2]', expectedOutput: '[2,1]' }
+    ],
+    tags: ['linked-list', 'recursion']
+  },
 
   // C++ Problems
   {
@@ -146,6 +178,7 @@ def mergeTwoLists(list1, list2):
     difficulty: 'easy',
     category: 'Binary Search',
     language: 'cpp',
+    functionName: 'search',
     xpReward: 50,
     timeLimit: 25,
     starterCode: `int search(vector<int>& nums, int target) {
@@ -164,6 +197,7 @@ def mergeTwoLists(list1, list2):
     difficulty: 'easy',
     category: 'Stack',
     language: 'cpp',
+    functionName: 'isValid',
     xpReward: 50,
     timeLimit: 30,
     starterCode: `bool isValid(string s) {
@@ -183,6 +217,7 @@ def mergeTwoLists(list1, list2):
     difficulty: 'medium',
     category: 'Arrays',
     language: 'cpp',
+    functionName: 'merge',
     xpReward: 100,
     timeLimit: 40,
     starterCode: `vector<vector<int>> merge(vector<vector<int>>& intervals) {
@@ -203,6 +238,7 @@ def mergeTwoLists(list1, list2):
     difficulty: 'easy',
     category: 'Arrays',
     language: 'java',
+    functionName: 'containsDuplicate',
     xpReward: 40,
     timeLimit: 20,
     starterCode: `public boolean containsDuplicate(int[] nums) {
@@ -221,6 +257,7 @@ def mergeTwoLists(list1, list2):
     difficulty: 'easy',
     category: 'Bit Manipulation',
     language: 'java',
+    functionName: 'singleNumber',
     xpReward: 50,
     timeLimit: 25,
     starterCode: `public int singleNumber(int[] nums) {
@@ -239,6 +276,7 @@ def mergeTwoLists(list1, list2):
     difficulty: 'medium',
     category: 'Trees',
     language: 'java',
+    functionName: 'levelOrder',
     xpReward: 100,
     timeLimit: 40,
     starterCode: `public List<List<Integer>> levelOrder(TreeNode root) {
@@ -255,7 +293,7 @@ def mergeTwoLists(list1, list2):
 
 async function seedCodingProblems() {
   try {
-    await mongoose.connect(config.mongodb.uri);
+    await mongoose.connect(config.mongoose.url);
     console.log('Connected to MongoDB');
 
     // Delete existing coding problems (keep DSA problems)

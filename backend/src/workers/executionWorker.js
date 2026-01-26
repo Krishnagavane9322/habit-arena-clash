@@ -7,7 +7,7 @@ const logger = require('../config/logger');
 
 // Process code execution jobs
 codeExecutionQueue.process(async (job) => {
-  const { userId, problemId, code, language, testCases, type } = job.data;
+  const { userId, problemId, code, language, testCases, type, functionName } = job.data;
   
   logger.info(`Processing code execution job ${job.id} for user ${userId}`);
   
@@ -16,7 +16,7 @@ codeExecutionQueue.process(async (job) => {
     job.progress(10);
     
     // Execute code against test cases
-    const result = await jdoodleService.runTestCases(language, code, testCases);
+    const result = await jdoodleService.runTestCases(language, code, testCases, functionName);
     
     job.progress(80);
     
