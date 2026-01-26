@@ -65,7 +65,7 @@ const helmetConfig = helmet({
     },
   },
   crossOriginEmbedderPolicy: false,
-  crossOriginOpenerPolicy: { policy: "same-origin-allow-popups" }, // Allow popups for OAuth while maintaining security
+  crossOriginOpenerPolicy: { policy: "unsafe-none" }, // Revert to unsafe-none to fix window.closed blockage and OAuth popups
   hsts: {
     maxAge: 31536000, 
     includeSubDomains: true,

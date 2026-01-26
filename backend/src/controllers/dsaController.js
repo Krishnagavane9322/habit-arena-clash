@@ -7,6 +7,8 @@ const jdoodleService = require('../services/jdoodleService'); // Changed from ju
 const antiCheatService = require('../services/antiCheatService');
 const logger = require('../config/logger');
 
+const cacheService = require('../services/cacheService');
+
 // Helper function to check and apply Double XP
 const applyDoubleXP = (user, baseXP) => {
   const doubleXPActive = user.activePowerups?.some(
@@ -20,16 +22,28 @@ const getProblems = catchAsync(async (req, res) => {
   const { difficulty, category, search } = req.query;
   const userId = req.user.id;
   
-  const filter = {};
-  if (difficulty && difficulty !== 'all') filter.difficulty = difficulty;
-  if (category && category !== 'All Topics') filter.category = category;
-  if (search) filter.title = { $regex: search, $options: 'i' };
+  const filter = { difficulty, category, search };
   
-  // Return all fields including testCases (needed for IDE)
-  const problems = await Problem.find(filter)
-    .select('-solution') // Only exclude solution
-    .sort({ createdAt: -1 })
-    .lean();
+  // Try to get from cache first
+  const cachedData = await cacheService.getProblemList(filter);
+  let problems;
+  
+  if (cachedData) {
+    problems = cachedData;
+  } else {
+    const dbFilter = {};
+    if (difficulty && difficulty !== 'all') dbFilter.difficulty = difficulty;
+    if (category && category !== 'All Topics') dbFilter.category = category;
+    if (search) dbFilter.title = { $regex: search, $options: 'i' };
+    
+    problems = await Problem.find(dbFilter)
+      .select('-solution')
+      .sort({ createdAt: -1 })
+      .lean();
+    
+    // Cache for 5 minutes
+    await cacheService.setProblemList(filter, problems);
+  }
   
   // Get user to check which problems they've solved
   const user = await User.findById(userId).select('dsaSolved');
@@ -39,7 +53,7 @@ const getProblems = catchAsync(async (req, res) => {
   const problemsWithStatus = problems.map(problem => ({
     ...problem,
     isSolved: solvedProblemIds.includes(problem._id.toString()),
-    solvedBy: problem.solvedBy.length, // Convert array to count
+    solvedBy: problem.solvedBy?.length || 0,
     participants: problem.submissions || 0
   }));
   
@@ -66,6 +80,12 @@ const getProblem = catchAsync(async (req, res) => {
 
 // Get daily challenge
 const getDailyChallenge = catchAsync(async (req, res) => {
+  // Try cache first
+  const cached = await cacheService.getDailyChallenge();
+  if (cached) {
+    return res.json({ success: true, problem: cached });
+  }
+
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   
@@ -88,6 +108,10 @@ const getDailyChallenge = catchAsync(async (req, res) => {
         dailyChallengeDate: today
       });
     }
+  }
+  
+  if (dailyChallenge) {
+    await cacheService.setDailyChallenge(dailyChallenge);
   }
   
   res.json({
@@ -200,6 +224,10 @@ const submitSolution = catchAsync(async (req, res) => {
     problem.submissions += 1;
     problem.successRate = (problem.solvedBy.length / problem.submissions) * 100;
     await problem.save();
+    
+    // Invalidate caches
+    await cacheService.invalidateProblems();
+    await cacheService.invalidateLeaderboards();
     
     // Create submission record
     const submission = await Submission.create({

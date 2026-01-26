@@ -109,7 +109,7 @@ export function LeaderboardPanel({
           </Tabs>
         </div>
         <div className="space-y-2">
-          {filteredEntries.slice(0, 5).map((entry, index) => (
+          {filteredEntries.slice(0, 5).filter(Boolean).map((entry, index) => (
             <motion.div
               key={entry.userId}
               initial={{ opacity: 0, x: -10 }}
@@ -169,15 +169,28 @@ export function LeaderboardPanel({
 
       {/* Top 3 Podium */}
       <div className="grid grid-cols-3 gap-4 mb-6">
-        {filteredEntries.slice(0, 3).map((entry, index) => {
-          const positions = [1, 0, 2]; // Reorder for podium: 2nd, 1st, 3rd
-          const podiumEntry = filteredEntries[positions[index]];
+        {[1, 0, 2].map((rankIndex, index) => {
+          const podiumEntry = filteredEntries[rankIndex];
           const heights = ['h-24', 'h-32', 'h-20'];
           const bgColors = [
             'from-muted/40 to-muted/20',
             'from-gaming-xp/30 to-gaming-xp/10',
             'from-primary/30 to-primary/10'
           ];
+          
+          if (!podiumEntry) {
+            return (
+              <div key={`empty-podium-${index}`} className="flex flex-col items-center opacity-20">
+                <div className={cn("h-12 w-12 rounded-full border-2 border-dashed border-muted")} />
+                <div className="h-4 w-12 bg-muted rounded mt-2" />
+                <div className={cn(
+                  "w-full mt-2 rounded-t-lg bg-gradient-to-t flex items-end justify-center pb-2",
+                  heights[index],
+                  'from-muted/20 to-transparent'
+                )} />
+              </div>
+            );
+          }
           
           return (
             <motion.div
@@ -187,15 +200,15 @@ export function LeaderboardPanel({
               transition={{ delay: index * 0.1 }}
               className="flex flex-col items-center"
             >
-              <Avatar className={cn("border-2", index === 1 ? "h-16 w-16 border-gaming-xp" : "h-12 w-12 border-muted")}>
+              <Avatar className={cn("border-2", podiumEntry.rank === 1 ? "h-16 w-16 border-gaming-xp" : "h-12 w-12 border-muted")}>
                 <AvatarImage src={podiumEntry.avatar} />
                 <AvatarFallback>{podiumEntry.username[0]}</AvatarFallback>
               </Avatar>
-              <p className="text-sm font-medium text-foreground mt-2 truncate max-w-full">
+              <p className="text-sm font-medium text-foreground mt-2 truncate max-w-full px-1 text-center">
                 {podiumEntry.username}
               </p>
               <p className="text-xs text-gaming-xp font-semibold">
-                {podiumEntry.totalXp.toLocaleString()} XP
+                {(podiumEntry.totalXp || 0).toLocaleString()} XP
               </p>
               <div className={cn(
                 "w-full mt-2 rounded-t-lg bg-gradient-to-t flex items-end justify-center pb-2",
@@ -220,7 +233,7 @@ export function LeaderboardPanel({
           <div className="col-span-1 text-center">Δ</div>
         </div>
         
-        {filteredEntries.map((entry, index) => (
+        {filteredEntries.filter(Boolean).map((entry, index) => (
           <motion.div
             key={entry.userId}
             initial={{ opacity: 0, x: -10 }}

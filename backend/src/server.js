@@ -1,6 +1,7 @@
 const express = require('express');
 const path = require('path');
 const helmet = require('helmet');
+const compression = require('compression');
 const cors = require('cors');
 const morgan = require('morgan');
 const config = require('./config/env');
@@ -70,6 +71,9 @@ const { captureDeviceInfo, validateSessionSecurity } = require('./middleware/ses
 
 // Apply security headers
 app.use(helmetConfig);
+
+// Compress all responses
+app.use(compression());
 
 // CORS - Allow specific origins
 const allowedOrigins = [config.client.url, 'http://localhost:5173', 'http://localhost:8080', 'http://localhost:8081', 'http://localhost:3000'];
@@ -157,11 +161,29 @@ app.use(express.static(publicPath));
 
 // Handle SPA routing - Send all other requests to index.html
 app.get('*', (req, res, next) => {
-  // If it's an API request that wasn't caught, return 404
-  if (req.originalUrl.startsWith('/api') || 
-      req.originalUrl.startsWith('/auth') || 
-      req.originalUrl.startsWith('/battles') ||
-      req.originalUrl.startsWith('/docs')) {
+  // Define all API/resource path prefixes that should NOT be handled by SPA routing
+  const apiPrefixes = [
+    '/api',
+    '/auth',
+    '/users',
+    '/profile',
+    '/battles',
+    '/dsa-battles',
+    '/powerups',
+    '/dsa',
+    '/coding',
+    '/leaderboard',
+    '/notifications',
+    '/badges',
+    '/stats',
+    '/friends',
+    '/metrics',
+    '/docs'
+  ];
+
+  // If it's an API request or has an extension (like .js, .css), don't serve index.html
+  if (apiPrefixes.some(prefix => req.originalUrl.startsWith(prefix)) || 
+      req.originalUrl.includes('.')) {
     return next();
   }
   res.sendFile(path.join(publicPath, 'index.html'));

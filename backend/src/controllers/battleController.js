@@ -4,6 +4,7 @@ const Battle = require('../models/Battle');
 const Participant = require('../models/Participant');
 const CheckIn = require('../models/CheckIn');
 const User = require('../models/User');
+const cacheService = require('../services/cacheService');
 
 const createBattle = catchAsync(async (req, res) => {
   const battle = await Battle.create({
@@ -18,11 +19,21 @@ const createBattle = catchAsync(async (req, res) => {
       isActive: true
   });
 
+  // Invalidate battle list cache
+  await cacheService.delPattern('battles:*');
+
   res.status(201).json(battle);
 });
 
 const getBattles = catchAsync(async (req, res) => {
   const userId = req.user?.id;
+  const cacheKey = `battles:${userId || 'guest'}`;
+  
+  // Try cache first
+  const cached = await cacheService.get(cacheKey);
+  if (cached) {
+    return res.json(cached);
+  }
   
   // Build query to filter battles
   let query = {};
@@ -46,7 +57,8 @@ const getBattles = catchAsync(async (req, res) => {
   
   const battles = await Battle.find(query)
     .populate('creator', 'username avatar')
-    .sort({ createdAt: -1 });
+    .sort({ createdAt: -1 })
+    .lean();
   
   const now = new Date();
   
@@ -68,11 +80,14 @@ const getBattles = catchAsync(async (req, res) => {
     }
     
     return {
-      ...battle.toObject(),
+      ...battle,
       currentParticipants: participantCount,
       status
     };
   }));
+  
+  // Cache for 1 minute (battles are active data)
+  await cacheService.set(cacheKey, battlesWithCounts, 60);
   
   res.json(battlesWithCounts);
 });
@@ -135,6 +150,9 @@ const joinBattle = catchAsync(async (req, res) => {
     user: req.user.id,
     battle: battle._id,
   });
+
+  // Invalidate cache
+  await cacheService.delPattern('battles:*');
 
   res.status(201).json(participant);
 });

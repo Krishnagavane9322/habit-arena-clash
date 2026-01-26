@@ -1,0 +1,1447 @@
+﻿Connected to MongoDB
+Cleared existing coding problems
+node : Error seeding 
+problems: 
+MongoBulkWriteError: 
+E11000 duplicate key 
+error collection: 
+test.problems index: 
+title_1 dup key: { 
+title: "Valid 
+Anagram" }
+At line:1 char:1
++ node seed_coding_pr
+oblems.js > 
+seed_log.txt 2>&1
++ ~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~
+    + CategoryInfo   
+           : NotSpe  
+  cified: (Error s   
+ eeding p...alid     
+Anagram" }:Strin    
+g) [], RemoteExc    
+eption
+    + FullyQualified 
+   ErrorId : Native  
+  CommandError
+ 
+    at OrderedBulkOpe
+ration.handleWriteErr
+or (F:\My Projects\Ha
+bit-Battle-Arena\habi
+t-arena-clash\backend
+\node_modules\mongoos
+e\node_modules\mongod
+b\lib\bulk\common.js:
+804:19)
+    at 
+executeCommands 
+(F:\My Projects\Habit
+-Battle-Arena\habit-a
+rena-clash\backend\no
+de_modules\mongoose\n
+ode_modules\mongodb\l
+ib\bulk\common.js:346
+:23)
+    at process.proces
+sTicksAndRejections (
+node:internal/process
+/task_queues:105:5)
+    at async F:\My Pr
+ojects\Habit-Battle-A
+rena\habit-arena-clas
+h\backend\node_module
+s\mongoose\node_modul
+es\mongodb\lib\bulk\c
+ommon.js:790:24
+    at async MongoCli
+ent.withSession 
+(F:\My Projects\Habit
+-Battle-Arena\habit-a
+rena-clash\backend\no
+de_modules\mongoose\n
+ode_modules\mongodb\l
+ib\mongo_client.js:47
+7:20)
+    at async OrderedB
+ulkOperation.execute 
+(F:\My Projects\Habit
+-Battle-Arena\habit-a
+rena-clash\backend\no
+de_modules\mongoose\n
+ode_modules\mongodb\l
+ib\bulk\common.js:789
+:20)
+    at async 
+Collection.bulkWrite 
+(F:\My Projects\Habit
+-Battle-Arena\habit-a
+rena-clash\backend\no
+de_modules\mongoose\n
+ode_modules\mongodb\l
+ib\collection.js:224:
+16)
+    at async Collecti
+on.insertMany (F:\My 
+Projects\Habit-Battle
+-Arena\habit-arena-cl
+ash\backend\node_modu
+les\mongoose\node_mod
+ules\mongodb\lib\coll
+ection.js:171:25) {
+  errorLabelSet: 
+Set(0) {},
+  errorResponse: {
+    message: 'E11000 
+duplicate key error 
+collection: 
+test.problems index: 
+title_1 dup key: { 
+title: "Valid 
+Anagram" }',
+    code: 11000,
+    writeErrors: [ 
+[Object] ]
+  },
+  code: 11000,
+  writeErrors: [ { 
+err: [Object], 
+index: 25 } ],
+  result: 
+BulkWriteResult {
+    insertedCount: 
+25,
+    matchedCount: 0,
+    modifiedCount: 0,
+    deletedCount: 0,
+    upsertedCount: 0,
+    upsertedIds: {},
+    insertedIds: {
+      '0': new Object
+Id('69771a35e4bb7efbc
+c6f52b4'),
+      '1': new Object
+Id('69771a35e4bb7efbc
+c6f52b8'),
+      '2': new Object
+Id('69771a35e4bb7efbc
+c6f52bb'),
+      '3': new Object
+Id('69771a35e4bb7efbc
+c6f52be'),
+      '4': new Object
+Id('69771a35e4bb7efbc
+c6f52c2'),
+      '5': new Object
+Id('69771a35e4bb7efbc
+c6f52c6'),
+      '6': new Object
+Id('69771a35e4bb7efbc
+c6f52c9'),
+      '7': new Object
+Id('69771a35e4bb7efbc
+c6f52cd'),
+      '8': new Object
+Id('69771a35e4bb7efbc
+c6f52d1'),
+      '9': new Object
+Id('69771a35e4bb7efbc
+c6f52d4'),
+      '10': new Objec
+tId('69771a35e4bb7efb
+cc6f52d8'),
+      '11': new Objec
+tId('69771a35e4bb7efb
+cc6f52db'),
+      '12': new Objec
+tId('69771a35e4bb7efb
+cc6f52df'),
+      '13': new Objec
+tId('69771a35e4bb7efb
+cc6f52e2'),
+      '14': new Objec
+tId('69771a35e4bb7efb
+cc6f52e5'),
+      '15': new Objec
+tId('69771a35e4bb7efb
+cc6f52e8'),
+      '16': new Objec
+tId('69771a35e4bb7efb
+cc6f52ec'),
+      '17': new Objec
+tId('69771a35e4bb7efb
+cc6f52ef'),
+      '18': new Objec
+tId('69771a35e4bb7efb
+cc6f52f2'),
+      '19': new Objec
+tId('69771a35e4bb7efb
+cc6f52f6'),
+      '20': new Objec
+tId('69771a35e4bb7efb
+cc6f52f9'),
+      '21': new Objec
+tId('69771a35e4bb7efb
+cc6f52fc'),
+      '22': new Objec
+tId('69771a35e4bb7efb
+cc6f52ff'),
+      '23': new Objec
+tId('69771a35e4bb7efb
+cc6f5302'),
+      '24': new Objec
+tId('69771a35e4bb7efb
+cc6f5305')
+    }
+  },
+  insertedDocs: [
+    {
+      title: 'Two 
+Sum',
+      description: 
+'Given an array of 
+integers nums and an 
+integer target, 
+return indices of 
+the two numbers such 
+that they add up to 
+target.',
+      difficulty: 
+'easy',
+      category: 
+'Arrays',
+      language: 
+'javascript',
+      tags: [Array],
+      xpReward: 50,
+      timeLimit: 30,
+      starterCode: 
+'function 
+twoSum(nums, target) 
+{\n    // Your code 
+here\n    return 
+[];\n}',
+      functionName: 
+'twoSum',
+      testCases: 
+[Array],
+      hints: [Array],
+      solution: '',
+      
+isDailyChallenge: 
+false,
+      solvedBy: [],
+      submissions: 0,
+      successRate: 0,
+      _id: new Object
+Id('69771a35e4bb7efbc
+c6f52b4'),
+      __v: 0,
+      createdAt: 2026
+-01-26T07:39:33.312Z,
+      updatedAt: 2026
+-01-26T07:39:33.312Z
+    },
+    {
+      title: 
+'Reverse String',
+      description: 
+'Write a function 
+that reverses a 
+string. The input 
+string is given as 
+an array of 
+characters.',
+      difficulty: 
+'easy',
+      category: 
+'Strings',
+      language: 
+'javascript',
+      tags: [Array],
+      xpReward: 40,
+      timeLimit: 20,
+      starterCode: 
+'function 
+reverseString(s) {\n 
+   // Your code 
+here\n}',
+      functionName: 
+'reverseString',
+      testCases: 
+[Array],
+      hints: [],
+      solution: '',
+      
+isDailyChallenge: 
+false,
+      solvedBy: [],
+      submissions: 0,
+      successRate: 0,
+      _id: new Object
+Id('69771a35e4bb7efbc
+c6f52b8'),
+      __v: 0,
+      createdAt: 2026
+-01-26T07:39:33.314Z,
+      updatedAt: 2026
+-01-26T07:39:33.314Z
+    },
+    {
+      title: 'Valid 
+Palindrome',
+      description: 
+'A phrase is a 
+palindrome if, after 
+converting all 
+uppercase letters 
+into lowercase 
+letters and removing 
+all non-alphanumeric 
+characters, it reads 
+the same forward and 
+backward.',
+      difficulty: 
+'easy',
+      category: 
+'Strings',
+      language: 
+'javascript',
+      tags: [Array],
+      xpReward: 50,
+      timeLimit: 25,
+      starterCode: 
+'function 
+isPalindrome(s) {\n  
+  // Your code 
+here\n    return 
+false;\n}',
+      functionName: 
+'isPalindrome',
+      testCases: 
+[Array],
+      hints: [],
+      solution: '',
+      
+isDailyChallenge: 
+false,
+      solvedBy: [],
+      submissions: 0,
+      successRate: 0,
+      _id: new Object
+Id('69771a35e4bb7efbc
+c6f52bb'),
+      __v: 0,
+      createdAt: 2026
+-01-26T07:39:33.315Z,
+      updatedAt: 2026
+-01-26T07:39:33.315Z
+    },
+    {
+      title: 
+'Maximum Subarray',
+      description: 
+'Given an integer 
+array nums, find the 
+subarray with the 
+largest sum, and 
+return its sum.',
+      difficulty: 
+'medium',
+      category: 
+'Dynamic 
+Programming',
+      language: 
+'javascript',
+      tags: [Array],
+      xpReward: 100,
+      timeLimit: 40,
+      starterCode: 
+'function 
+maxSubArray(nums) 
+{\n' +
+        "    // Your 
+code here (Kadane's 
+Algorithm)\n" +
+        '    return 
+0;\n' +
+        '}',
+      functionName: 
+'maxSubArray',
+      testCases: 
+[Array],
+      hints: [],
+      solution: '',
+      
+isDailyChallenge: 
+false,
+      solvedBy: [],
+      submissions: 0,
+      successRate: 0,
+      _id: new Object
+Id('69771a35e4bb7efbc
+c6f52be'),
+      __v: 0,
+      createdAt: 2026
+-01-26T07:39:33.315Z,
+      updatedAt: 2026
+-01-26T07:39:33.315Z
+    },
+    {
+      title: 'First 
+Unique Character in 
+a String',
+      description: 
+'Given a string s, 
+find the first 
+non-repeating 
+character in it and 
+return its index. If 
+it does not exist, 
+return -1.',
+      difficulty: 
+'easy',
+      category: 
+'Strings',
+      language: 
+'javascript',
+      tags: [Array],
+      xpReward: 40,
+      timeLimit: 20,
+      starterCode: 
+'function 
+firstUniqChar(s) {\n 
+   // Your code 
+here\n    return 
+-1;\n}',
+      functionName: 
+'firstUniqChar',
+      testCases: 
+[Array],
+      hints: [],
+      solution: '',
+      
+isDailyChallenge: 
+false,
+      solvedBy: [],
+      submissions: 0,
+      successRate: 0,
+      _id: new Object
+Id('69771a35e4bb7efbc
+c6f52c2'),
+      __v: 0,
+      createdAt: 2026
+-01-26T07:39:33.315Z,
+      updatedAt: 2026
+-01-26T07:39:33.315Z
+    },
+    {
+      title: 'Move 
+Zeroes',
+      description: 
+"Given an integer 
+array nums, move all 
+0's to the end of it 
+while maintaining 
+the relative order 
+of the non-zero 
+elements.",
+      difficulty: 
+'easy',
+      category: 
+'Arrays',
+      language: 
+'javascript',
+      tags: [Array],
+      xpReward: 40,
+      timeLimit: 20,
+      starterCode: 
+'function 
+moveZeroes(nums) {\n 
+   // Your code 
+here\n}',
+      functionName: 
+'moveZeroes',
+      testCases: 
+[Array],
+      hints: [],
+      solution: '',
+      
+isDailyChallenge: 
+false,
+      solvedBy: [],
+      submissions: 0,
+      successRate: 0,
+      _id: new Object
+Id('69771a35e4bb7efbc
+c6f52c6'),
+      __v: 0,
+      createdAt: 2026
+-01-26T07:39:33.315Z,
+      updatedAt: 2026
+-01-26T07:39:33.315Z
+    },
+    {
+      title: 'Fizz 
+Buzz',
+      description: 
+'Given an integer n, 
+return a string 
+array answer 
+(1-indexed) where: 
+answer[i] is 
+"FizzBuzz" if i is 
+divisible by 3 and 
+5, "Fizz" if i is 
+divisible by 3, 
+"Buzz" if i is 
+divisible by 5, or 
+the number i 
+itself.',
+      difficulty: 
+'easy',
+      category: 
+'Math',
+      language: 
+'javascript',
+      tags: [Array],
+      xpReward: 30,
+      timeLimit: 15,
+      starterCode: 
+'function 
+fizzBuzz(n) {\n    
+// Your code here\n  
+  return [];\n}',
+      functionName: 
+'fizzBuzz',
+      testCases: 
+[Array],
+      hints: [],
+      solution: '',
+      
+isDailyChallenge: 
+false,
+      solvedBy: [],
+      submissions: 0,
+      successRate: 0,
+      _id: new Object
+Id('69771a35e4bb7efbc
+c6f52c9'),
+      __v: 0,
+      createdAt: 2026
+-01-26T07:39:33.315Z,
+      updatedAt: 2026
+-01-26T07:39:33.315Z
+    },
+    {
+      title: 
+'Fibonacci Number',
+      description: 
+'The Fibonacci 
+numbers form a 
+sequence where each 
+number is the sum of 
+the two preceding 
+ones. Calculate the 
+nth Fibonacci 
+number.',
+      difficulty: 
+'easy',
+      category: 
+'Math',
+      language: 
+'python',
+      tags: [Array],
+      xpReward: 50,
+      timeLimit: 25,
+      starterCode: 
+'def fib(n):\n    # 
+Your code here\n    
+pass',
+      functionName: 
+'fib',
+      testCases: 
+[Array],
+      hints: [],
+      solution: '',
+      
+isDailyChallenge: 
+false,
+      solvedBy: [],
+      submissions: 0,
+      successRate: 0,
+      _id: new Object
+Id('69771a35e4bb7efbc
+c6f52cd'),
+      __v: 0,
+      createdAt: 2026
+-01-26T07:39:33.315Z,
+      updatedAt: 2026
+-01-26T07:39:33.315Z
+    },
+    {
+      title: 'Merge 
+Two Sorted Lists',
+      description: 
+'You are given the 
+heads of two sorted 
+linked lists. Merge 
+the two lists into 
+one sorted list.',
+      difficulty: 
+'easy',
+      category: 
+'Linked Lists',
+      language: 
+'python',
+      tags: [Array],
+      xpReward: 60,
+      timeLimit: 30,
+      starterCode: 
+'class ListNode:\n' +
+        '    def 
+__init__(self, 
+val=0, 
+next=None):\n' +
+        '        
+self.val = val\n' +
+        '        
+self.next = next\n' +
+        '\n' +
+        'def 
+mergeTwoLists(list1, 
+list2):\n' +
+        '    # Your 
+code here\n' +
+        '    pass',
+      functionName: 
+'mergeTwoLists',
+      testCases: 
+[Array],
+      hints: [],
+      solution: '',
+      
+isDailyChallenge: 
+false,
+      solvedBy: [],
+      submissions: 0,
+      successRate: 0,
+      _id: new Object
+Id('69771a35e4bb7efbc
+c6f52d1'),
+      __v: 0,
+      createdAt: 2026
+-01-26T07:39:33.315Z,
+      updatedAt: 2026
+-01-26T07:39:33.315Z
+    },
+    {
+      title: 
+'Longest Common 
+Subsequence',
+      description: 
+'Given two strings, 
+return the length of 
+their longest common 
+subsequence.',
+      difficulty: 
+'medium',
+      category: 
+'Dynamic 
+Programming',
+      language: 
+'python',
+      tags: [Array],
+      xpReward: 120,
+      timeLimit: 45,
+      starterCode: 
+'def longestCommonSub
+sequence(text1, 
+text2):\n' +
+        '    # Your 
+code here (DP 
+approach)\n' +
+        '    pass',
+      functionName: '
+longestCommonSubseque
+nce',
+      testCases: 
+[Array],
+      hints: [],
+      solution: '',
+      
+isDailyChallenge: 
+false,
+      solvedBy: [],
+      submissions: 0,
+      successRate: 0,
+      _id: new Object
+Id('69771a35e4bb7efbc
+c6f52d4'),
+      __v: 0,
+      createdAt: 2026
+-01-26T07:39:33.315Z,
+      updatedAt: 2026
+-01-26T07:39:33.315Z
+    },
+    {
+      title: 
+'Reverse Linked 
+List',
+      description: 
+'Given the head of a 
+singly linked list, 
+reverse the list, 
+and return the 
+reversed list.',
+      difficulty: 
+'easy',
+      category: 
+'Linked Lists',
+      language: 
+'python',
+      tags: [Array],
+      xpReward: 60,
+      timeLimit: 30,
+      starterCode: 
+'# Definition for 
+singly-linked 
+list.\n' +
+        '# class 
+ListNode:\n' +
+        '#     def 
+__init__(self, 
+val=0, 
+next=None):\n' +
+        '#         
+self.val = val\n' +
+        '#         
+self.next = next\n' +
+        '\n' +
+        'class 
+Solution:\n' +
+        '    def 
+reverseList(self, 
+head):\n' +
+        '        # 
+Your code here\n' +
+        '        
+pass',
+      functionName: 
+'reverseList',
+      testCases: 
+[Array],
+      hints: [],
+      solution: '',
+      
+isDailyChallenge: 
+false,
+      solvedBy: [],
+      submissions: 0,
+      successRate: 0,
+      _id: new Object
+Id('69771a35e4bb7efbc
+c6f52d8'),
+      __v: 0,
+      createdAt: 2026
+-01-26T07:39:33.315Z,
+      updatedAt: 2026
+-01-26T07:39:33.315Z
+    },
+    {
+      title: 'Group 
+Anagrams',
+      description: 
+'Given an array of 
+strings strs, group 
+the anagrams 
+together. You can 
+return the answer in 
+any order.',
+      difficulty: 
+'medium',
+      category: 
+'Hash Table',
+      language: 
+'python',
+      tags: [Array],
+      xpReward: 100,
+      timeLimit: 35,
+      starterCode: 
+'def groupAnagrams(st
+rs):\n    # Your 
+code here\n    pass',
+      functionName: 
+'groupAnagrams',
+      testCases: 
+[Array],
+      hints: [],
+      solution: '',
+      
+isDailyChallenge: 
+false,
+      solvedBy: [],
+      submissions: 0,
+      successRate: 0,
+      _id: new Object
+Id('69771a35e4bb7efbc
+c6f52db'),
+      __v: 0,
+      createdAt: 2026
+-01-26T07:39:33.316Z,
+      updatedAt: 2026
+-01-26T07:39:33.316Z
+    },
+    {
+      title: 
+'Climbing Stairs',
+      description: 
+'You are climbing a 
+staircase. It takes 
+n steps to reach the 
+top. Each time you 
+can either climb 1 
+or 2 steps. In how 
+many distinct ways 
+can you climb to the 
+top?',
+      difficulty: 
+'easy',
+      category: 
+'Dynamic 
+Programming',
+      language: 
+'python',
+      tags: [Array],
+      xpReward: 50,
+      timeLimit: 20,
+      starterCode: 
+'def 
+climbStairs(n):\n    
+# Your code here\n   
+ pass',
+      functionName: 
+'climbStairs',
+      testCases: 
+[Array],
+      hints: [],
+      solution: '',
+      
+isDailyChallenge: 
+false,
+      solvedBy: [],
+      submissions: 0,
+      successRate: 0,
+      _id: new Object
+Id('69771a35e4bb7efbc
+c6f52df'),
+      __v: 0,
+      createdAt: 2026
+-01-26T07:39:33.316Z,
+      updatedAt: 2026
+-01-26T07:39:33.316Z
+    },
+    {
+      title: 'Valid 
+Anagram',
+      description: 
+'Given two strings s 
+and t, return true 
+if t is an anagram 
+of s, and false 
+otherwise.',
+      difficulty: 
+'easy',
+      category: 
+'Hash Table',
+      language: 
+'python',
+      tags: [Array],
+      xpReward: 40,
+      timeLimit: 15,
+      starterCode: 
+'def isAnagram(s, 
+t):\n    # Your code 
+here\n    pass',
+      functionName: 
+'isAnagram',
+      testCases: 
+[Array],
+      hints: [],
+      solution: '',
+      
+isDailyChallenge: 
+false,
+      solvedBy: [],
+      submissions: 0,
+      successRate: 0,
+      _id: new Object
+Id('69771a35e4bb7efbc
+c6f52e2'),
+      __v: 0,
+      createdAt: 2026
+-01-26T07:39:33.316Z,
+      updatedAt: 2026
+-01-26T07:39:33.316Z
+    },
+    {
+      title: 'Binary 
+Search',
+      description: 
+'Given a sorted 
+array of integers 
+and a target value, 
+return the index if 
+the target is found. 
+If not, return -1.',
+      difficulty: 
+'easy',
+      category: 
+'Binary Search',
+      language: 
+'cpp',
+      tags: [Array],
+      xpReward: 50,
+      timeLimit: 25,
+      starterCode: 
+'int 
+search(vector<int>& 
+nums, int target) 
+{\n' +
+        '    // Your 
+code here\n' +
+        '    return 
+-1;\n' +
+        '}',
+      functionName: 
+'search',
+      testCases: 
+[Array],
+      hints: [],
+      solution: '',
+      
+isDailyChallenge: 
+false,
+      solvedBy: [],
+      submissions: 0,
+      successRate: 0,
+      _id: new Object
+Id('69771a35e4bb7efbc
+c6f52e5'),
+      __v: 0,
+      createdAt: 2026
+-01-26T07:39:33.316Z,
+      updatedAt: 2026
+-01-26T07:39:33.316Z
+    },
+    {
+      title: 'Valid 
+Parentheses',
+      description: 
+"Given a string 
+containing just the 
+characters '(', ')', 
+'{', '}', '[' and 
+']', determine if 
+the input string is 
+valid.",
+      difficulty: 
+'easy',
+      category: 
+'Stack',
+      language: 
+'cpp',
+      tags: [Array],
+      xpReward: 50,
+      timeLimit: 30,
+      starterCode: 
+'bool isValid(string 
+s) {\n' +
+        '    // Your 
+code here (use 
+stack)\n' +
+        '    return 
+false;\n' +
+        '}',
+      functionName: 
+'isValid',
+      testCases: 
+[Array],
+      hints: [],
+      solution: '',
+      
+isDailyChallenge: 
+false,
+      solvedBy: [],
+      submissions: 0,
+      successRate: 0,
+      _id: new Object
+Id('69771a35e4bb7efbc
+c6f52e8'),
+      __v: 0,
+      createdAt: 2026
+-01-26T07:39:33.316Z,
+      updatedAt: 2026
+-01-26T07:39:33.316Z
+    },
+    {
+      title: 'Merge 
+Intervals',
+      description: 
+'Given an array of 
+intervals, merge all 
+overlapping 
+intervals.',
+      difficulty: 
+'medium',
+      category: 
+'Arrays',
+      language: 
+'cpp',
+      tags: [Array],
+      xpReward: 100,
+      timeLimit: 40,
+      starterCode: 
+'vector<vector<int>> 
+merge(vector<vector<i
+nt>>& intervals) 
+{\n' +
+        '    // Your 
+code here\n' +
+        '    return 
+{};\n' +
+        '}',
+      functionName: 
+'merge',
+      testCases: 
+[Array],
+      hints: [],
+      solution: '',
+      
+isDailyChallenge: 
+false,
+      solvedBy: [],
+      submissions: 0,
+      successRate: 0,
+      _id: new Object
+Id('69771a35e4bb7efbc
+c6f52ec'),
+      __v: 0,
+      createdAt: 2026
+-01-26T07:39:33.316Z,
+      updatedAt: 2026
+-01-26T07:39:33.316Z
+    },
+    {
+      title: 
+'Container With Most 
+Water',
+      description: 
+'You are given an 
+integer array height 
+of length n. Find 
+two lines that 
+together with the 
+x-axis form a 
+container, such that 
+the container 
+contains the most 
+water.',
+      difficulty: 
+'medium',
+      category: 'Two 
+Pointers',
+      language: 
+'cpp',
+      tags: [Array],
+      xpReward: 100,
+      timeLimit: 35,
+      starterCode: 
+'int 
+maxArea(vector<int>& 
+height) {\n' +
+        '    // Your 
+code here\n' +
+        '    return 
+0;\n' +
+        '}',
+      functionName: 
+'maxArea',
+      testCases: 
+[Array],
+      hints: [],
+      solution: '',
+      
+isDailyChallenge: 
+false,
+      solvedBy: [],
+      submissions: 0,
+      successRate: 0,
+      _id: new Object
+Id('69771a35e4bb7efbc
+c6f52ef'),
+      __v: 0,
+      createdAt: 2026
+-01-26T07:39:33.316Z,
+      updatedAt: 2026
+-01-26T07:39:33.316Z
+    },
+    {
+      title: '3Sum',
+      description: 
+'Given an integer 
+array nums, return 
+all the triplets 
+[nums[i], nums[j], 
+nums[k]] such that i 
+!= j, i != k, and j 
+!= k, and nums[i] + 
+nums[j] + nums[k] == 
+0.',
+      difficulty: 
+'medium',
+      category: 'Two 
+Pointers',
+      language: 
+'cpp',
+      tags: [Array],
+      xpReward: 120,
+      timeLimit: 45,
+      starterCode: 
+'vector<vector<int>> 
+threeSum(vector<int>&
+ nums) {\n' +
+        '    // Your 
+code here\n' +
+        '    return 
+{};\n' +
+        '}',
+      functionName: 
+'threeSum',
+      testCases: 
+[Array],
+      hints: [],
+      solution: '',
+      
+isDailyChallenge: 
+false,
+      solvedBy: [],
+      submissions: 0,
+      successRate: 0,
+      _id: new Object
+Id('69771a35e4bb7efbc
+c6f52f2'),
+      __v: 0,
+      createdAt: 2026
+-01-26T07:39:33.316Z,
+      updatedAt: 2026
+-01-26T07:39:33.316Z
+    },
+    {
+      title: 
+'Trapping Rain 
+Water',
+      description: 
+'Given n 
+non-negative 
+integers 
+representing an 
+elevation map where 
+the width of each 
+bar is 1, compute 
+how much water it 
+can trap after 
+raining.',
+      difficulty: 
+'hard',
+      category: 'Two 
+Pointers',
+      language: 
+'cpp',
+      tags: [Array],
+      xpReward: 200,
+      timeLimit: 60,
+      starterCode: 
+'int 
+trap(vector<int>& 
+height) {\n    // 
+Your code here\n    
+return 0;\n}',
+      functionName: 
+'trap',
+      testCases: 
+[Array],
+      hints: [],
+      solution: '',
+      
+isDailyChallenge: 
+false,
+      solvedBy: [],
+      submissions: 0,
+      successRate: 0,
+      _id: new Object
+Id('69771a35e4bb7efbc
+c6f52f6'),
+      __v: 0,
+      createdAt: 2026
+-01-26T07:39:33.316Z,
+      updatedAt: 2026
+-01-26T07:39:33.316Z
+    },
+    {
+      title: 
+'Contains Duplicate',
+      description: 
+'Given an integer 
+array nums, return 
+true if any value 
+appears at least 
+twice in the array.',
+      difficulty: 
+'easy',
+      category: 
+'Arrays',
+      language: 
+'java',
+      tags: [Array],
+      xpReward: 40,
+      timeLimit: 20,
+      starterCode: 
+'public boolean conta
+insDuplicate(int[] 
+nums) {\n' +
+        '    // Your 
+code here\n' +
+        '    return 
+false;\n' +
+        '}',
+      functionName: 
+'containsDuplicate',
+      testCases: 
+[Array],
+      hints: [],
+      solution: '',
+      
+isDailyChallenge: 
+false,
+      solvedBy: [],
+      submissions: 0,
+      successRate: 0,
+      _id: new Object
+Id('69771a35e4bb7efbc
+c6f52f9'),
+      __v: 0,
+      createdAt: 2026
+-01-26T07:39:33.316Z,
+      updatedAt: 2026
+-01-26T07:39:33.316Z
+    },
+    {
+      title: 'Single 
+Number',
+      description: 
+'Given a non-empty 
+array of integers, 
+every element 
+appears twice except 
+for one. Find that 
+single one.',
+      difficulty: 
+'easy',
+      category: 'Bit 
+Manipulation',
+      language: 
+'java',
+      tags: [Array],
+      xpReward: 50,
+      timeLimit: 25,
+      starterCode: 
+'public int 
+singleNumber(int[] 
+nums) {\n' +
+        '    // Your 
+code here (XOR 
+trick)\n' +
+        '    return 
+0;\n' +
+        '}',
+      functionName: 
+'singleNumber',
+      testCases: 
+[Array],
+      hints: [],
+      solution: '',
+      
+isDailyChallenge: 
+false,
+      solvedBy: [],
+      submissions: 0,
+      successRate: 0,
+      _id: new Object
+Id('69771a35e4bb7efbc
+c6f52fc'),
+      __v: 0,
+      createdAt: 2026
+-01-26T07:39:33.316Z,
+      updatedAt: 2026
+-01-26T07:39:33.316Z
+    },
+    {
+      title: 'Binary 
+Tree Level Order 
+Traversal',
+      description: 
+"Given the root of a 
+binary tree, return 
+the level order 
+traversal of its 
+nodes' values.",
+      difficulty: 
+'medium',
+      category: 
+'Trees',
+      language: 
+'java',
+      tags: [Array],
+      xpReward: 100,
+      timeLimit: 40,
+      starterCode: 
+'public 
+List<List<Integer>> 
+levelOrder(TreeNode 
+root) {\n' +
+        '    // Your 
+code here (BFS)\n' +
+        '    return 
+new 
+ArrayList<>();\n' +
+        '}',
+      functionName: 
+'levelOrder',
+      testCases: 
+[Array],
+      hints: [],
+      solution: '',
+      
+isDailyChallenge: 
+false,
+      solvedBy: [],
+      submissions: 0,
+      successRate: 0,
+      _id: new Object
+Id('69771a35e4bb7efbc
+c6f52ff'),
+      __v: 0,
+      createdAt: 2026
+-01-26T07:39:33.316Z,
+      updatedAt: 2026
+-01-26T07:39:33.316Z
+    },
+    {
+      title: 'Number 
+of Islands',
+      description: 
+"Given an m x n 2D 
+binary grid grid 
+which represents a 
+map of '1's (land) 
+and '0's (water), 
+return the number of 
+islands.",
+      difficulty: 
+'medium',
+      category: 
+'Graphs',
+      language: 
+'java',
+      tags: [Array],
+      xpReward: 120,
+      timeLimit: 45,
+      starterCode: 
+'public int 
+numIslands(char[][] 
+grid) {\n' +
+        '    // Your 
+code here\n' +
+        '    return 
+0;\n' +
+        '}',
+      functionName: 
+'numIslands',
+      testCases: 
+[Array],
+      hints: [],
+      solution: '',
+      
+isDailyChallenge: 
+false,
+      solvedBy: [],
+      submissions: 0,
+      successRate: 0,
+      _id: new Object
+Id('69771a35e4bb7efbc
+c6f5302'),
+      __v: 0,
+      createdAt: 2026
+-01-26T07:39:33.316Z,
+      updatedAt: 2026
+-01-26T07:39:33.316Z
+    },
+    {
+      title: 
+'Product of Array 
+Except Self',
+      description: 
+'Given an integer 
+array nums, return 
+an array answer such 
+that answer[i] is 
+equal to the product 
+of all the elements 
+of nums except 
+nums[i].',
+      difficulty: 
+'medium',
+      category: 
+'Arrays',
+      language: 
+'java',
+      tags: [Array],
+      xpReward: 100,
+      timeLimit: 35,
+      starterCode: 
+'public int[] product
+ExceptSelf(int[] 
+nums) {\n' +
+        '    // Your 
+code here\n' +
+        '    return 
+new 
+int[nums.length];\n' 
++
+        '}',
+      functionName: 
+'productExceptSelf',
+      testCases: 
+[Array],
+      hints: [],
+      solution: '',
+      
+isDailyChallenge: 
+false,
+      solvedBy: [],
+      submissions: 0,
+      successRate: 0,
+      _id: new Object
+Id('69771a35e4bb7efbc
+c6f5305'),
+      __v: 0,
+      createdAt: 2026
+-01-26T07:39:33.317Z,
+      updatedAt: 2026
+-01-26T07:39:33.317Z
+    }
+  ]
+}
