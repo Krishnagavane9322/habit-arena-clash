@@ -40,4 +40,29 @@ const auth = async (req, res, next) => {
   }
 };
 
-module.exports = auth;
+const optionalAuth = async (req, res, next) => {
+  try {
+    let token;
+    if (req.headers.authorization && req.headers.authorization.startsWith('Bearer')) {
+      token = req.headers.authorization.split(' ')[1];
+    }
+
+    if (!token) {
+      return next();
+    }
+
+    const decoded = jwt.verify(token, config.jwt.secret);
+    const user = await User.findById(decoded.id);
+
+    if (user) {
+      req.user = user;
+    }
+    next();
+  } catch (error) {
+    // If token is invalid, just proceed as guest
+    console.log('[Auth Middleware] Optional verification failed, proceeding as guest');
+    next();
+  }
+};
+
+module.exports = { auth, optionalAuth };

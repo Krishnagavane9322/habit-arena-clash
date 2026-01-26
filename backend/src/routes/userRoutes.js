@@ -1,5 +1,5 @@
 const express = require('express');
-const auth = require('../middleware/auth');
+const { auth } = require('../middleware/auth');
 const validate = require('../middleware/validate');
 const userController = require('../controllers/userController');
 const userValidation = require('../validations/userValidation'); // Need to create

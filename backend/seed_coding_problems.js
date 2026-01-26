@@ -22,6 +22,26 @@ const codingProblems = [
       { input: '[3,2,4], 6', expectedOutput: '[1,2]' },
       { input: '[3,3], 6', expectedOutput: '[0,1]' }
     ],
+    constraints: [
+      '2 <= nums.length <= 10^4',
+      '-10^9 <= nums[i] <= 10^9',
+      '-10^9 <= target <= 10^9',
+      'Only one valid answer exists.'
+    ],
+    inputFormat: 'An array of integers `nums` and an integer `target`.',
+    outputFormat: 'Indices of the two numbers such that they add up to `target`.',
+    examples: [
+      {
+        input: 'nums = [2,7,11,15], target = 9',
+        output: '[0,1]',
+        explanation: 'Because nums[0] + nums[1] == 9, we return [0, 1].'
+      },
+      {
+        input: 'nums = [3,2,4], target = 6',
+        output: '[1,2]',
+        explanation: 'Because nums[1] + nums[2] == 6, we return [1, 2].'
+      }
+    ],
     hints: ['Use a hash map to store numbers you\'ve seen', 'For each number, check if target - num exists in the map'],
     tags: ['hash-table', 'array']
   },
@@ -41,6 +61,19 @@ const codingProblems = [
       { input: '["h","e","l","l","o"]', expectedOutput: '["o","l","l","e","h"]' },
       { input: '["H","a","n","n","a","h"]', expectedOutput: '["h","a","n","n","a","H"]' }
     ],
+    constraints: [
+      '1 <= s.length <= 10^5',
+      's[i] is a printable ascii character.'
+    ],
+    inputFormat: 'An array of characters `s`.',
+    outputFormat: 'Return the same array, but reversed (in-place modification is often expected, but for our judge, return the array).',
+    examples: [
+      {
+        input: 's = ["h","e","l","l","o"]',
+        output: '["o","l","l","e","h"]',
+        explanation: 'The characters are reversed in order.'
+      }
+    ],
     tags: ['two-pointers', 'string']
   },
   {
@@ -59,6 +92,19 @@ const codingProblems = [
     testCases: [
       { input: '"A man, a plan, a canal: Panama"', expectedOutput: 'true' },
       { input: '"race a car"', expectedOutput: 'false' }
+    ],
+    constraints: [
+      '1 <= s.length <= 2 * 10^5',
+      's consists only of printable ASCII characters.'
+    ],
+    inputFormat: 'A string `s`.',
+    outputFormat: '`true` if `s` is a palindrome, `false` otherwise.',
+    examples: [
+      {
+        input: 's = "A man, a plan, a canal: Panama"',
+        output: 'true',
+        explanation: '"amanaplanacanalpanama" is a palindrome.'
+      }
     ],
     tags: ['two-pointers', 'string']
   },
@@ -80,6 +126,19 @@ const codingProblems = [
       { input: '[1]', expectedOutput: '1' },
       { input: '[5,4,-1,7,8]', expectedOutput: '23' }
     ],
+    constraints: [
+      '1 <= nums.length <= 10^5',
+      '-10^4 <= nums[i] <= 10^4'
+    ],
+    inputFormat: 'An integer array `nums`.',
+    outputFormat: 'The sum of the largest subarray.',
+    examples: [
+      {
+        input: 'nums = [-2,1,-3,4,-1,2,1,-5,4]',
+        output: '6',
+        explanation: '[4,-1,2,1] has the largest sum = 6.'
+      }
+    ],
     tags: ['array', 'dynamic-programming']
   },
   {
@@ -100,6 +159,19 @@ const codingProblems = [
       { input: '"loveleetcode"', expectedOutput: '2' },
       { input: '"aabb"', expectedOutput: '-1' }
     ],
+    constraints: [
+      '1 <= s.length <= 10^5',
+      's consists of only lowercase English letters.'
+    ],
+    inputFormat: 'A string `s`.',
+    outputFormat: 'The index of the first unique character, or -1 if none.',
+    examples: [
+      {
+        input: 's = "leetcode"',
+        output: '0',
+        explanation: 'The character "l" is the first unique character.'
+      }
+    ],
     tags: ['hash-table', 'string']
   },
   {
@@ -117,6 +189,19 @@ const codingProblems = [
     testCases: [
       { input: '[0,1,0,3,12]', expectedOutput: '[1,3,12,0,0]' },
       { input: '[0]', expectedOutput: '[0]' }
+    ],
+    constraints: [
+      '1 <= nums.length <= 10^4',
+      '-2^31 <= nums[i] <= 2^31 - 1'
+    ],
+    inputFormat: 'An integer array `nums`.',
+    outputFormat: 'The array with zeroes moved to the end.',
+    examples: [
+      {
+        input: 'nums = [0,1,0,3,12]',
+        output: '[1,3,12,0,0]',
+        explanation: 'All zeroes are moved to the end while preserving relative order.'
+      }
     ],
     tags: ['array', 'two-pointers']
   },
@@ -138,6 +223,18 @@ const codingProblems = [
       { input: '5', expectedOutput: '["1","2","Fizz","4","Buzz"]' },
       { input: '15', expectedOutput: '["1","2","Fizz","4","Buzz","Fizz","7","8","Fizz","Buzz","11","Fizz","13","14","FizzBuzz"]' }
     ],
+    constraints: [
+      '1 <= n <= 10^4'
+    ],
+    inputFormat: 'An integer `n`.',
+    outputFormat: 'A string array `answer`.',
+    examples: [
+      {
+        input: 'n = 3',
+        output: '["1","2","Fizz"]',
+        explanation: '3 is divisible by 3, so output "Fizz".'
+      }
+    ],
     tags: ['math', 'string', 'simulation']
   },
 
@@ -158,6 +255,18 @@ const codingProblems = [
       { input: '2', expectedOutput: '1' },
       { input: '3', expectedOutput: '2' },
       { input: '4', expectedOutput: '3' }
+    ],
+    constraints: [
+      '0 <= n <= 30'
+    ],
+    inputFormat: 'An integer `n`.',
+    outputFormat: 'The nth Fibonacci number.',
+    examples: [
+      {
+        input: 'n = 2',
+        output: '1',
+        explanation: 'F(2) = F(1) + F(0) = 1 + 0 = 1.'
+      }
     ],
     tags: ['math', 'dynamic-programming']
   },
@@ -182,6 +291,20 @@ def mergeTwoLists(list1, list2):
       { input: '[1,2,4], [1,3,4]', expectedOutput: '[1,1,2,3,4,4]' },
       { input: '[], []', expectedOutput: '[]' }
     ],
+    constraints: [
+      'The number of nodes in both lists is in the range [0, 50].',
+      '-100 <= Node.val <= 100',
+      'Both list1 and list2 are sorted in non-decreasing order.'
+    ],
+    inputFormat: 'Heads of two sorted linked lists `list1` and `list2`.',
+    outputFormat: 'Head of the merged sorted linked list.',
+    examples: [
+      {
+        input: 'list1 = [1,2,4], list2 = [1,3,4]',
+        output: '[1,1,2,3,4,4]',
+        explanation: 'The merged list is [1, 1, 2, 3, 4, 4].'
+      }
+    ],
     tags: ['linked-list', 'recursion']
   },
   {
@@ -200,6 +323,19 @@ def mergeTwoLists(list1, list2):
       { input: '"abcde", "ace"', expectedOutput: '3' },
       { input: '"abc", "abc"', expectedOutput: '3' },
       { input: '"abc", "def"', expectedOutput: '0' }
+    ],
+    constraints: [
+      '1 <= text1.length, text2.length <= 1000',
+      'text1 and text2 consist of only lowercase English characters.'
+    ],
+    inputFormat: 'Two strings `text1` and `text2`.',
+    outputFormat: 'The length of their longest common subsequence.',
+    examples: [
+      {
+        input: 'text1 = "abcde", text2 = "ace"',
+        output: '3',
+        explanation: 'The longest common subsequence is "ace" and its length is 3.'
+      }
     ],
     tags: ['string', 'dynamic-programming']
   },
@@ -226,6 +362,19 @@ class Solution:
       { input: '[1,2,3,4,5]', expectedOutput: '[5,4,3,2,1]' },
       { input: '[1,2]', expectedOutput: '[2,1]' }
     ],
+    constraints: [
+      'The number of nodes in the list is the range [0, 5000].',
+      '-5000 <= Node.val <= 5000'
+    ],
+    inputFormat: 'Head of a singly linked list.',
+    outputFormat: 'Head of the reversed linked list.',
+    examples: [
+      {
+        input: 'head = [1,2,3,4,5]',
+        output: '[5,4,3,2,1]',
+        explanation: 'All nodes are reversed.'
+      }
+    ],
     tags: ['linked-list', 'recursion']
   },
   {
@@ -245,6 +394,20 @@ class Solution:
       { input: '[""]', expectedOutput: '[[""]]' },
       { input: '["a"]', expectedOutput: '[["a"]]' }
     ],
+    constraints: [
+      '1 <= strs.length <= 10^4',
+      '0 <= strs[i].length <= 100',
+      'strs[i] consists of lowercase English letters.'
+    ],
+    inputFormat: 'An array of strings `strs`.',
+    outputFormat: 'A list of lists containing grouped anagrams.',
+    examples: [
+      {
+        input: 'strs = ["eat","tea","tan","ate","nat","bat"]',
+        output: '[["bat"],["nat","tan"],["ate","eat","tea"]]',
+        explanation: 'Anagrams are grouped together.'
+      }
+    ],
     tags: ['array', 'hash-table', 'string']
   },
   {
@@ -262,6 +425,18 @@ class Solution:
     testCases: [
       { input: '2', expectedOutput: '2' },
       { input: '3', expectedOutput: '3' }
+    ],
+    constraints: [
+      '1 <= n <= 45'
+    ],
+    inputFormat: 'An integer `n`.',
+    outputFormat: 'Number of distinct ways to climb to the top.',
+    examples: [
+      {
+        input: 'n = 2',
+        output: '2',
+        explanation: '1. 1 step + 1 step, 2. 2 steps.'
+      }
     ],
     tags: ['math', 'dynamic-programming', 'memoization']
   },
@@ -302,6 +477,21 @@ class Solution:
       { input: '[-1,0,3,5,9,12], 9', expectedOutput: '4' },
       { input: '[-1,0,3,5,9,12], 2', expectedOutput: '-1' }
     ],
+    constraints: [
+      '1 <= nums.length <= 10^4',
+      '-10^4 < nums[i], target < 10^4',
+      'All the integers in nums are unique.',
+      'nums is sorted in ascending order.'
+    ],
+    inputFormat: 'A sorted integer array `nums` and a `target` value.',
+    outputFormat: 'The index of `target` if found, or -1.',
+    examples: [
+      {
+        input: 'nums = [-1,0,3,5,9,12], target = 9',
+        output: '4',
+        explanation: '9 exists in nums and its index is 4.'
+      }
+    ],
     tags: ['array', 'binary-search']
   },
   {
@@ -322,6 +512,19 @@ class Solution:
       { input: '"()[]{}"', expectedOutput: 'true' },
       { input: '"(]"', expectedOutput: 'false' }
     ],
+    constraints: [
+      '1 <= s.length <= 10^4',
+      's consists of parentheses only \'()[]{}\'.'
+    ],
+    inputFormat: 'A string `s` containing just characters \'(\', \')\', \'{\', \'}\', \'[\' and \']\'.',
+    outputFormat: '`true` if valid, `false` otherwise.',
+    examples: [
+      {
+        input: 's = "()"',
+        output: 'true',
+        explanation: 'The brackets are correctly closed.'
+      }
+    ],
     tags: ['string', 'stack']
   },
   {
@@ -341,6 +544,20 @@ class Solution:
       { input: '[[1,3],[2,6],[8,10],[15,18]]', expectedOutput: '[[1,6],[8,10],[15,18]]' },
       { input: '[[1,4],[4,5]]', expectedOutput: '[[1,5]]' }
     ],
+    constraints: [
+      '1 <= intervals.length <= 10^4',
+      'intervals[i].length == 2',
+      '0 <= start_i <= end_i <= 10^4'
+    ],
+    inputFormat: 'An array of intervals `intervals`.',
+    outputFormat: 'An array of merged intervals.',
+    examples: [
+      {
+        input: 'intervals = [[1,3],[2,6],[8,10],[15,18]]',
+        output: '[[1,6],[8,10],[15,18]]',
+        explanation: 'Intervals [1,3] and [2,6] overlap, merged into [1,6].'
+      }
+    ],
     tags: ['array', 'sorting']
   },
   {
@@ -359,6 +576,20 @@ class Solution:
     testCases: [
       { input: '[1,8,6,2,5,4,8,3,7]', expectedOutput: '49' },
       { input: '[1,1]', expectedOutput: '1' }
+    ],
+    constraints: [
+      'n == height.length',
+      '2 <= n <= 10^5',
+      '0 <= height[i] <= 10^4'
+    ],
+    inputFormat: 'An integer array `height`.',
+    outputFormat: 'Max amount of water a container can store.',
+    examples: [
+      {
+        input: 'height = [1,8,6,2,5,4,8,3,7]',
+        output: '49',
+        explanation: 'Vertical lines at indices 1 and 8 (heights 8 and 7) form a container with width 7 and height 7. Area = 49.'
+      }
     ],
     tags: ['array', 'two-pointers', 'greedy']
   },
@@ -380,6 +611,19 @@ class Solution:
       { input: '[0,1,1]', expectedOutput: '[]' },
       { input: '[0,0,0]', expectedOutput: '[[0,0,0]]' }
     ],
+    constraints: [
+      '3 <= nums.length <= 3000',
+      '-10^5 <= nums[i] <= 10^5'
+    ],
+    inputFormat: 'An integer array `nums`.',
+    outputFormat: 'All the triplets `[nums[i], nums[j], nums[k]]` such that their sum is 0.',
+    examples: [
+      {
+        input: 'nums = [-1,0,1,2,-1,-4]',
+        output: '[[-1,-1,2],[-1,0,1]]',
+        explanation: 'The distinct triplets are [-1, 0, 1] and [-1, -1, 2].'
+      }
+    ],
     tags: ['array', 'two-pointers', 'sorting']
   },
   {
@@ -398,6 +642,20 @@ class Solution:
     testCases: [
       { input: '[0,1,0,2,1,0,1,3,2,1,2,1]', expectedOutput: '6' },
       { input: '[4,2,0,3,2,5]', expectedOutput: '9' }
+    ],
+    constraints: [
+      'n == height.length',
+      '1 <= n <= 2 * 10^4',
+      '0 <= height[i] <= 10^5'
+    ],
+    inputFormat: 'An integer array `height`.',
+    outputFormat: 'The total amount of water trapped.',
+    examples: [
+      {
+        input: 'height = [0,1,0,2,1,0,1,3,2,1,2,1]',
+        output: '6',
+        explanation: 'Water is trapped between the elevation bars.'
+      }
     ],
     tags: ['array', 'two-pointers', 'dynamic-programming', 'stack']
   },
@@ -420,6 +678,19 @@ class Solution:
       { input: '[1,2,3,1]', expectedOutput: 'true' },
       { input: '[1,2,3,4]', expectedOutput: 'false' }
     ],
+    constraints: [
+      '1 <= nums.length <= 10^5',
+      '-10^9 <= nums[i] <= 10^9'
+    ],
+    inputFormat: 'An integer array `nums`.',
+    outputFormat: '`true` if any value appears at least twice.',
+    examples: [
+      {
+        input: 'nums = [1,2,3,1]',
+        output: 'true',
+        explanation: '1 appears twice.'
+      }
+    ],
     tags: ['array', 'hash-table']
   },
   {
@@ -438,6 +709,20 @@ class Solution:
     testCases: [
       { input: '[2,2,1]', expectedOutput: '1' },
       { input: '[4,1,2,1,2]', expectedOutput: '4' }
+    ],
+    constraints: [
+      '1 <= nums.length <= 3 * 10^4',
+      '-3 * 10^4 <= nums[i] <= 3 * 10^4',
+      'Each element in the array appears twice except for one element which appears only once.'
+    ],
+    inputFormat: 'A non-empty array of integers `nums`.',
+    outputFormat: 'The single number that appeared once.',
+    examples: [
+      {
+        input: 'nums = [2,2,1]',
+        output: '1',
+        explanation: '2 appears twice, 1 appears once.'
+      }
     ],
     tags: ['array', 'bit-manipulation']
   },
@@ -458,6 +743,19 @@ class Solution:
       { input: '[3,9,20,null,null,15,7]', expectedOutput: '[[3],[9,20],[15,7]]' },
       { input: '[1]', expectedOutput: '[[1]]' }
     ],
+    constraints: [
+      'The number of nodes in the tree is in the range [0, 2000].',
+      '-1000 <= Node.val <= 1000'
+    ],
+    inputFormat: 'The root of a binary tree.',
+    outputFormat: 'The level order traversal of its nodes\' values.',
+    examples: [
+      {
+        input: 'root = [3,9,20,null,null,15,7]',
+        output: '[[3],[9,20],[15,7]]',
+        explanation: 'Each level is returned as a separate list.'
+      }
+    ],
     tags: ['tree', 'breadth-first-search']
   },
   {
@@ -477,6 +775,21 @@ class Solution:
       { input: '[["1","1","1","1","0"],["1","1","0","1","0"],["1","1","0","0","0"],["0","0","0","0","0"]]', expectedOutput: '1' },
       { input: '[["1","1","0","0","0"],["1","1","0","0","0"],["0","0","1","0","0"],["0","0","0","1","1"]]', expectedOutput: '3' }
     ],
+    constraints: [
+      'm == grid.length',
+      'n == grid[i].length',
+      '1 <= m, n <= 300',
+      'grid[i][j] is \'0\' or \'1\'.'
+    ],
+    inputFormat: 'An m x n 2D binary grid `grid`.',
+    outputFormat: 'The number of islands.',
+    examples: [
+      {
+        input: 'grid = [["1","1","1","1","0"],["1","1","0","1","0"],["1","1","0","0","0"],["0","0","0","0","0"]]',
+        output: '1',
+        explanation: 'The entire grid has only one island.'
+      }
+    ],
     tags: ['array', 'depth-first-search', 'breadth-first-search', 'union-find', 'matrix']
   },
   {
@@ -495,6 +808,20 @@ class Solution:
     testCases: [
       { input: '[1,2,3,4]', expectedOutput: '[24,12,8,6]' },
       { input: '[-1,1,0,-3,3]', expectedOutput: '[0,0,9,0,0]' }
+    ],
+    constraints: [
+      '2 <= nums.length <= 10^5',
+      '-30 <= nums[i] <= 30',
+      'The product of any prefix or suffix of nums is guaranteed to fit in a 32-bit integer.'
+    ],
+    inputFormat: 'An integer array `nums`.',
+    outputFormat: 'An array `answer` such that answer[i] is the product of all elements except nums[i].',
+    examples: [
+      {
+        input: 'nums = [1,2,3,4]',
+        output: '[24,12,8,6]',
+        explanation: 'answer[0] = 2*3*4 = 24.'
+      }
     ],
     tags: ['array', 'prefix-sum']
   },
@@ -534,6 +861,19 @@ class Solution:
       { input: '[7,1,5,3,6,4]', expectedOutput: '5' },
       { input: '[7,6,4,3,1]', expectedOutput: '0' }
     ],
+    constraints: [
+      '1 <= prices.length <= 10^5',
+      '0 <= prices[i] <= 10^4'
+    ],
+    inputFormat: 'An integer array `prices` where `prices[i]` is the price of a given stock on the ith day.',
+    outputFormat: 'Max profit from buying/selling stock.',
+    examples: [
+      {
+        input: 'prices = [7,1,5,3,6,4]',
+        output: '5',
+        explanation: 'Buy on day 2 (price = 1) and sell on day 5 (price = 6), profit = 6-1 = 5.'
+      }
+    ],
     tags: ['array', 'dynamic-programming']
   },
   {
@@ -551,6 +891,21 @@ class Solution:
     testCases: [
       { input: '[["A","B","C","E"],["S","F","C","S"],["A","D","E","E"]], "ABCCED"', expectedOutput: 'True' },
       { input: '[["A","B","C","E"],["S","F","C","S"],["A","D","E","E"]], "SEE"', expectedOutput: 'True' }
+    ],
+    constraints: [
+      'm == board.length',
+      'n = board[i].length',
+      '1 <= m, n <= 6',
+      '1 <= word.length <= 15'
+    ],
+    inputFormat: 'An m x n grid of characters `board` and a string `word`.',
+    outputFormat: '`true` if `word` exists in the grid, `false` otherwise.',
+    examples: [
+      {
+        input: 'board = [["A","B","C","E"],["S","F","C","S"],["A","D","E","E"]], word = "ABCCED"',
+        output: 'true',
+        explanation: 'The word "ABCCED" is present in the grid.'
+      }
     ],
     tags: ['array', 'backtracking', 'matrix']
   },
@@ -570,6 +925,20 @@ class Solution:
     testCases: [
       { input: '[4,5,6,7,0,1,2], 0', expectedOutput: '4' },
       { input: '[4,5,6,7,0,1,2], 3', expectedOutput: '-1' }
+    ],
+    constraints: [
+      '1 <= nums.length <= 5000',
+      '-10^4 <= nums[i] <= 10^4',
+      'All values of nums are unique.'
+    ],
+    inputFormat: 'A rotated sorted array `nums` and a `target` value.',
+    outputFormat: 'The index of `target`, or -1.',
+    examples: [
+      {
+        input: 'nums = [4,5,6,7,0,1,2], target = 0',
+        output: '4',
+        explanation: '0 is at index 4.'
+      }
     ],
     tags: ['array', 'binary-search']
   },

@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const problemController = require('../controllers/problemController');
-const auth = require('../middleware/auth');
+const { auth } = require('../middleware/auth');
 
 // Get all DSA problems (with user's solved status if authenticated)
 router.get('/problems', auth, problemController.getProblems);

@@ -23,7 +23,8 @@ import { useCodingStore } from '@/stores/codingStore';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/stores/authStore';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient, useQuery } from '@tanstack/react-query';
+import api from '@/lib/api';
 
 const difficultyConfig = {
   Easy: { color: 'text-gaming-success', bg: 'bg-gaming-success/10', border: 'border-gaming-success/30' },
@@ -60,18 +61,49 @@ export default function CodingProblemPage() {
   const { user } = useAuthStore();
   const queryClient = useQueryClient();
 
-  const problem = getProblemById(id || '');
+  // Fetch problem from backend
+  const { data: problem, isLoading, error } = useQuery({
+    queryKey: ['coding-problem', id],
+    queryFn: async () => {
+      if (!id) throw new Error('No problem ID provided');
+      const response = await api.get(`/coding/problems/${id}`);
+      return response.data.problem;
+    },
+    enabled: !!id,
+  });
 
   // Initialize code when problem or language changes
   useEffect(() => {
     if (problem) {
-      const starterCode = problem.starterCode[currentLanguage] || '';
-      setCurrentCode(starterCode);
-      resetProblemState();
+      // Set current language from problem if not already set or mismatched
+      if (problem.language && currentLanguage !== problem.language) {
+        setCurrentLanguage(problem.language);
+      }
+      
+      let starterCode = '';
+      if (typeof problem.starterCode === 'string') {
+        starterCode = problem.starterCode;
+      } else if (problem.starterCode && typeof problem.starterCode === 'object') {
+        // Fallback for mock data structure
+        starterCode = problem.starterCode[currentLanguage || problem.language] || '';
+      }
+      
+      if (starterCode) {
+        setCurrentCode(starterCode);
+        resetProblemState();
+      }
     }
-  }, [problem, currentLanguage, setCurrentCode, resetProblemState]);
+  }, [problem, currentLanguage, setCurrentLanguage, setCurrentCode, resetProblemState]);
 
-  if (!problem) {
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <p className="text-muted-foreground">Loading problem...</p>
+      </div>
+    );
+  }
+
+  if (error || !problem) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-center">
@@ -84,7 +116,10 @@ export default function CodingProblemPage() {
     );
   }
 
-  const config = difficultyConfig[problem.difficulty];
+  // Get difficulty config
+  const rawDiff = problem?.difficulty || 'Easy';
+  const diff = (rawDiff.charAt(0).toUpperCase() + rawDiff.slice(1).toLowerCase()) as keyof typeof difficultyConfig;
+  const config = difficultyConfig[diff] || difficultyConfig.Easy;
 
   const handleRun = async () => {
     setIsRunning(true);
@@ -101,92 +136,44 @@ export default function CodingProblemPage() {
     }
     
     try {
-      const results: TestResult[] = [];
+      // Run code on backend
+      const response = await api.post(`/coding/problems/${id}/run`, {
+        code: currentCode,
+        language: currentLanguage
+      });
       
-      for (const testCase of problem.testCases) {
-        const startTime = performance.now();
-        let actual: string;
-        let passed: boolean;
-        let error: string | undefined;
-        
-        try {
-          const func = new Function('...args', `
-            ${currentCode}
-            if (typeof solution === 'function') {
-              return solution(...args);
-            } else {
-              throw new Error('Function "solution" not found. Define a function named "solution".');
-            }
-          `);
-          
-          // Parse input - handle multi-line format (e.g., "[1,2,3]\n5")
-          let parsedInputs;
-          if (testCase.input.includes('\n')) {
-            // Multi-line: split and parse each line
-            const lines = testCase.input.split('\n');
-            parsedInputs = lines.map(line => {
-              try {
-                return JSON.parse(line);
-              } catch {
-                // Try parsing as number
-                const num = Number(line);
-                return isNaN(num) ? line : num;
-              }
-            });
-          } else {
-            // Single input
-            try {
-              parsedInputs = [JSON.parse(testCase.input)];
-            } catch {
-              parsedInputs = [testCase.input];
-            }
-          }
-          
-          const result = func(...parsedInputs);
-          actual = JSON.stringify(result);
-          passed = testCase.expected.trim() === actual.trim();
-          
-          if (!passed) {
-            error = `Expected: ${testCase.expected}, Got: ${actual}`;
-          }
-        } catch (err: any) {
-          actual = 'Error';
-          passed = false;
-          error = err.message || 'Runtime error';
-        }
-        
-        const endTime = performance.now();
-        results.push({
-          input: testCase.input,
-          expected: testCase.expected,
-          actual,
-          passed,
-          executionTime: Math.round(endTime - startTime),
-          error,
-        });
-      }
+      const { testResults: results, passedTests, totalTests } = response.data;
       
-      setTestResults(results);
+      // Map backend results to frontend TestResult type
+      const formattedResults: TestResult[] = results.map((r: any) => ({
+        input: r.input,
+        expected: r.expectedOutput,
+        actual: r.actualOutput,
+        passed: r.passed,
+        executionTime: r.executionTime,
+        error: r.error
+      }));
       
-      const allPassed = results.every(r => r.passed);
-      if (allPassed) {
+      setTestResults(formattedResults);
+      
+      if (passedTests === totalTests) {
         toast({
           title: "✓ All test cases passed!",
           description: "Click Submit to earn XP",
           className: "bg-gaming-success/10 border-gaming-success/30",
         });
       } else {
-        const failedCount = results.filter(r => !r.passed).length;
         toast({
-          title: `❌ ${failedCount} test case(s) failed`,
+          title: `❌ ${totalTests - passedTests} test case(s) failed`,
           description: "Check results below",
           variant: "destructive",
         });
       }
     } catch (err: any) {
+      console.error('Run code error:', err);
       toast({
         title: "Execution error",
-        description: err.message,
+        description: err.response?.data?.message || err.message || "Failed to run code",
         variant: "destructive",
       });
     } finally {
@@ -207,32 +194,60 @@ export default function CodingProblemPage() {
         code: currentCode
       });
       
-      const { success, xpEarned, firstSolve } = response.data;
+      const { success, status, xpEarned, isFirstSolve, testResults: serverResults } = response.data;
       
-      if (success && firstSolve) {
+      if (success && status === 'accepted') {
         setSubmissionStatus('success');
-        triggerXpGain(xpEarned);
+        if (isFirstSolve) {
+          triggerXpGain(xpEarned);
+        }
         toast({
           title: "🎉 All tests passed!",
-          description: `You earned +${xpEarned} XP!`,
+          description: isFirstSolve ? `You earned +${xpEarned} XP!` : "Solution accepted.",
           className: "bg-gaming-success/10 border-gaming-success/30",
         });
         
-        // Mock test results for UI (since backend doesn't return them yet)
-        const mockResults: TestResult[] = problem.testCases.map((tc) => ({
-          input: tc.input,
-          expected: tc.expected,
-          actual: tc.expected,
-          passed: true,
-          executionTime: Math.floor(Math.random() * 30) + 2,
-        }));
-        setTestResults(mockResults);
-      } else if (success && !firstSolve) {
-        setSubmissionStatus('success');
+        // Show test results from server if available, otherwise mock them
+        if (serverResults && serverResults.length > 0) {
+          const formattedResults: TestResult[] = serverResults.map((r: any) => ({
+            input: r.input,
+            expected: r.expectedOutput,
+            actual: r.actualOutput,
+            passed: r.passed,
+            executionTime: r.executionTime,
+            error: r.error
+          }));
+          setTestResults(formattedResults);
+        } else {
+          // Mock test results for UI
+          const mockResults: TestResult[] = (problem.testCases || []).map((tc) => ({
+            input: tc.input,
+            expected: tc.expected || tc.expectedOutput || '',
+            actual: tc.expected || tc.expectedOutput || '',
+            passed: true,
+            executionTime: Math.floor(Math.random() * 30) + 2,
+          }));
+          setTestResults(mockResults);
+        }
+      } else if (success && status !== 'accepted') {
+        setSubmissionStatus('failed');
         toast({
-          title: "✓ Solution submitted!",
-          description: "You already solved this problem before.",
+          title: `❌ Submission ${status.replace('_', ' ')}`,
+          description: "Please check your solution and try again.",
+          variant: "destructive",
         });
+        
+        if (serverResults) {
+          const formattedResults: TestResult[] = serverResults.map((r: any) => ({
+            input: r.input,
+            expected: r.expectedOutput,
+            actual: r.actualOutput,
+            passed: r.passed,
+            executionTime: r.executionTime,
+            error: r.error
+          }));
+          setTestResults(formattedResults);
+        }
       } else {
         setSubmissionStatus('failed');
         toast({
@@ -292,7 +307,7 @@ export default function CodingProblemPage() {
                   <Badge variant="outline" className={cn('text-xs', config.color, config.bg, config.border)}>
                     {problem.difficulty}
                   </Badge>
-                  <span className="text-muted-foreground">{problem.topic}</span>
+                  <span className="text-muted-foreground">{problem.topic || problem.category}</span>
                 </div>
               </div>
             </div>
@@ -300,7 +315,7 @@ export default function CodingProblemPage() {
             <div className="flex items-center gap-2">
               <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-gaming-xp/10 text-gaming-xp text-sm font-medium">
                 <Zap className="w-4 h-4" />
-                {problem.xp} XP
+                {problem.xp || problem.xpReward} XP
               </div>
             </div>
           </div>
@@ -318,17 +333,19 @@ export default function CodingProblemPage() {
               </div>
               
               {/* Constraints */}
-              <div>
-                <h2 className="text-lg font-semibold text-foreground mb-3">Constraints</h2>
-                <ul className="space-y-1">
-                  {problem.constraints.map((constraint, index) => (
-                    <li key={index} className="text-sm text-muted-foreground flex items-start gap-2">
-                      <span className="text-primary mt-1">•</span>
-                      <code className="bg-muted px-1.5 py-0.5 rounded text-xs">{constraint}</code>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+              {problem.constraints && problem.constraints.length > 0 && (
+                <div>
+                  <h2 className="text-lg font-semibold text-foreground mb-3">Constraints</h2>
+                  <ul className="space-y-1">
+                    {problem.constraints.map((constraint, index) => (
+                      <li key={index} className="text-sm text-muted-foreground flex items-start gap-2">
+                        <span className="text-primary mt-1">•</span>
+                        <code className="bg-muted px-1.5 py-0.5 rounded text-xs">{constraint}</code>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
               
               {/* Input/Output Format */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -343,57 +360,59 @@ export default function CodingProblemPage() {
               </div>
               
               {/* Examples */}
-              <div>
-                <h2 className="text-lg font-semibold text-foreground mb-3">Examples</h2>
-                <div className="space-y-3">
-                  {problem.examples.map((example, index) => (
-                    <motion.div 
-                      key={index}
-                      className="border border-border rounded-lg overflow-hidden"
-                    >
-                      <button
-                        onClick={() => setExpandedExample(expandedExample === index ? null : index)}
-                        className="w-full flex items-center justify-between p-3 bg-muted/50 hover:bg-muted transition-colors"
+              {problem.examples && problem.examples.length > 0 && (
+                <div>
+                  <h2 className="text-lg font-semibold text-foreground mb-3">Examples</h2>
+                  <div className="space-y-3">
+                    {problem.examples.map((example, index) => (
+                      <motion.div 
+                        key={index}
+                        className="border border-border rounded-lg overflow-hidden"
                       >
-                        <span className="text-sm font-medium text-foreground">Example {index + 1}</span>
-                        {expandedExample === index ? (
-                          <ChevronUp className="w-4 h-4 text-muted-foreground" />
-                        ) : (
-                          <ChevronDown className="w-4 h-4 text-muted-foreground" />
-                        )}
-                      </button>
-                      
-                      {expandedExample === index && (
-                        <motion.div
-                          initial={{ height: 0, opacity: 0 }}
-                          animate={{ height: 'auto', opacity: 1 }}
-                          exit={{ height: 0, opacity: 0 }}
-                          className="p-4 space-y-3"
+                        <button
+                          onClick={() => setExpandedExample(expandedExample === index ? null : index)}
+                          className="w-full flex items-center justify-between p-3 bg-muted/50 hover:bg-muted transition-colors"
                         >
-                          <div>
-                            <p className="text-xs font-medium text-muted-foreground mb-1">Input:</p>
-                            <pre className="bg-background rounded p-2 text-sm font-mono text-foreground">
-                              {example.input}
-                            </pre>
-                          </div>
-                          <div>
-                            <p className="text-xs font-medium text-muted-foreground mb-1">Output:</p>
-                            <pre className="bg-background rounded p-2 text-sm font-mono text-gaming-success">
-                              {example.output}
-                            </pre>
-                          </div>
-                          {example.explanation && (
-                            <div className="flex items-start gap-2 p-3 bg-primary/5 rounded-lg border border-primary/20">
-                              <Lightbulb className="w-4 h-4 text-primary mt-0.5" />
-                              <p className="text-sm text-muted-foreground">{example.explanation}</p>
-                            </div>
+                          <span className="text-sm font-medium text-foreground">Example {index + 1}</span>
+                          {expandedExample === index ? (
+                            <ChevronUp className="w-4 h-4 text-muted-foreground" />
+                          ) : (
+                            <ChevronDown className="w-4 h-4 text-muted-foreground" />
                           )}
-                        </motion.div>
-                      )}
-                    </motion.div>
-                  ))}
+                        </button>
+                        
+                        {expandedExample === index && (
+                          <motion.div
+                            initial={{ height: 0, opacity: 0 }}
+                            animate={{ height: 'auto', opacity: 1 }}
+                            exit={{ height: 0, opacity: 0 }}
+                            className="p-4 space-y-3"
+                          >
+                            <div>
+                              <p className="text-xs font-medium text-muted-foreground mb-1">Input:</p>
+                              <pre className="bg-background rounded p-2 text-sm font-mono text-foreground">
+                                {example.input}
+                              </pre>
+                            </div>
+                            <div>
+                              <p className="text-xs font-medium text-muted-foreground mb-1">Output:</p>
+                              <pre className="bg-background rounded p-2 text-sm font-mono text-gaming-success">
+                                {example.output}
+                              </pre>
+                            </div>
+                            {example.explanation && (
+                              <div className="flex items-start gap-2 p-3 bg-primary/5 rounded-lg border border-primary/20">
+                                <Lightbulb className="w-4 h-4 text-primary mt-0.5" />
+                                <p className="text-sm text-muted-foreground">{example.explanation}</p>
+                              </div>
+                            )}
+                          </motion.div>
+                        )}
+                      </motion.div>
+                    ))}
+                  </div>
                 </div>
-              </div>
+              )}
             </div>
           </div>
           
@@ -467,7 +486,7 @@ export default function CodingProblemPage() {
             {/* Test Case Panel */}
             <div className="h-64 border-t border-border overflow-y-auto">
               <TestCasePanel
-                testCases={problem.testCases}
+                testCases={problem.testCases || []}
                 results={testResults}
                 isRunning={isRunning || isSubmitting}
                 activeTestIndex={activeTestIndex}

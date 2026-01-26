@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const auth = require('../middleware/auth');
+const { auth } = require('../middleware/auth');
 const badgeController = require('../controllers/badgeController');
 const asyncHandler = require('../middleware/asyncHandler');
 

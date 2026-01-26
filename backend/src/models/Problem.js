@@ -52,6 +52,22 @@ const problemSchema = mongoose.Schema(
       expectedOutput: String,
       isHidden: { type: Boolean, default: false }
     }],
+    constraints: [{
+      type: String,
+    }],
+    inputFormat: {
+      type: String,
+      default: '',
+    },
+    outputFormat: {
+      type: String,
+      default: '',
+    },
+    examples: [{
+      input: String,
+      output: String,
+      explanation: String,
+    }],
     hints: [{
       type: String,
     }],

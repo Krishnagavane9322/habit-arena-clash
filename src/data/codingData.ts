@@ -11,25 +11,31 @@ export interface CodingLanguage {
 
 export interface CodingProblem {
   id: string;
+  _id?: string; // MongoDB ID
   title: string;
-  difficulty: 'Easy' | 'Medium' | 'Hard';
-  xp: number;
+  difficulty: 'Easy' | 'Medium' | 'Hard' | 'easy' | 'medium' | 'hard';
+  xp?: number;
+  xpReward?: number; // Backend field
   language: string;
-  topic: string;
+  topic?: string;
+  category?: string; // Backend field
   description: string;
-  constraints: string[];
-  inputFormat: string;
-  outputFormat: string;
-  examples: {
+  constraints?: string[];
+  inputFormat?: string;
+  outputFormat?: string;
+  examples?: {
     input: string;
     output: string;
     explanation?: string;
   }[];
-  testCases: {
+  testCases?: {
     input: string;
-    expected: string;
+    expected?: string;
+    expectedOutput?: string; // Backend field
+    isHidden?: boolean;
   }[];
-  starterCode: Record<string, string>;
+  starterCode: string | Record<string, string>;
+  functionName?: string;
 }
 
 export const codingLanguages: CodingLanguage[] = [

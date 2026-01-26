@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const auth = require('../middleware/auth');
+const { auth } = require('../middleware/auth');
 const { sanitizeInput } = require('../middleware/sanitization');
 const profileController = require('../controllers/profileController');
 const validate = require('../middleware/validate');

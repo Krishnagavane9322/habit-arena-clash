@@ -44,9 +44,6 @@ module.exports = {
   mongoose: {
     url: envVars.MONGO_URI,
     options: {
-      useCreateIndex: true,
-      useNewUrlParser: true,
-      useUnifiedTopology: true,
     },
   },
   jwt: {

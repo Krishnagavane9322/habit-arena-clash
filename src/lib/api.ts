@@ -12,7 +12,24 @@ api.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem('token');
     if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
+      try {
+        // Decode JWT to check expiration (without verification)
+        const payload = JSON.parse(atob(token.split('.')[1]));
+        const isExpired = payload.exp * 1000 < Date.now();
+        
+        if (isExpired) {
+          console.log('[API] Token expired, clearing from storage');
+          localStorage.removeItem('token');
+          localStorage.removeItem('loginTimestamp');
+        } else {
+          config.headers.Authorization = `Bearer ${token}`;
+        }
+      } catch (error) {
+        // Invalid token format, remove it
+        console.log('[API] Invalid token format, clearing from storage');
+        localStorage.removeItem('token');
+        localStorage.removeItem('loginTimestamp');
+      }
     }
     return config;
   },

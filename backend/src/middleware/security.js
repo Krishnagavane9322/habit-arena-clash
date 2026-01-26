@@ -55,17 +55,17 @@ const helmetConfig = helmet({
     directives: {
       defaultSrc: ["'self'"],
       styleSrc: ["'self'", "'unsafe-inline'"],
-      scriptSrc: ["'self'"],
+      scriptSrc: ["'self'", 'https://accounts.google.com'],
       imgSrc: ["'self'", 'data:', 'https:'],
-      connectSrc: ["'self'", 'https://www.googleapis.com', 'https://oauth2.googleapis.com'], // Added Google APIs
+      connectSrc: ["'self'", 'https://www.googleapis.com', 'https://oauth2.googleapis.com'],
       fontSrc: ["'self'"],
       objectSrc: ["'none'"],
       mediaSrc: ["'self'"],
-      frameSrc: ["'none'"],
+      frameSrc: ["'self'", 'https://accounts.google.com'], // Allow Google OAuth frames
     },
   },
   crossOriginEmbedderPolicy: false,
-  crossOriginOpenerPolicy: { policy: "unsafe-none" }, // Revert to unsafe-none to fix window.closed blockage and OAuth popups
+  crossOriginOpenerPolicy: false, // Disable to fully resolve window.closed and OAuth popup blockage
   hsts: {
     maxAge: 31536000, 
     includeSubDomains: true,

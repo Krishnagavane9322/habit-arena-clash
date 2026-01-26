@@ -51,41 +51,20 @@ export default function CodingLanguageList() {
       if (selectedTopic) params.append('topic', selectedTopic);
       if (searchQuery) params.append('search', searchQuery);
       
-      try {
-        const res = await api.get(`/coding/problems?${params.toString()}`);
-        const apiProblems = res.data.problems || [];
-        
-        // Fallback to mock data if API returns empty
-        if (apiProblems.length === 0) {
-          const { getAllProblems } = await import('@/data/codingData');
-          const mockProblems = getAllProblems();
-          // Filter mock problems by language and mark as solved
-          return mockProblems
-            .filter((p: any) => p.language === language)
-            .map((p: any) => ({
-              ...p,
-              isSolved: solvedProblemIds.includes(p.id)
-            }));
-        }
-        
-        // Mark API problems as solved
-        return apiProblems.map((p: any) => ({
-          ...p,
-          isSolved: solvedProblemIds.includes(p.id || p._id?.toString())
-        }));
-      } catch (error) {
-        console.error('API error, falling back to mock data:', error);
-        // Fallback to mock data on error
-        const { getAllProblems } = await import('@/data/codingData');
-        const mockProblems = getAllProblems();
-        return mockProblems
-          .filter((p: any) => p.language === language)
-          .map((p: any) => ({
+        try {
+          const res = await api.get(`/coding/problems?${params.toString()}`);
+          const apiProblems = res.data.problems || [];
+          
+          // Mark API problems as solved
+          return apiProblems.map((p: any) => ({
             ...p,
-            isSolved: solvedProblemIds.includes(p.id)
+            isSolved: solvedProblemIds.includes(p.id || p._id?.toString())
           }));
-      }
-    },
+        } catch (error) {
+          console.error('API error fetching problems:', error);
+          throw error;
+        }
+      },
     enabled: !!language
   });
   
@@ -247,7 +226,7 @@ export default function CodingLanguageList() {
             {filteredProblems.length > 0 ? (
               filteredProblems.map((problem, index) => (
                 <ProblemListCard 
-                  key={problem.id} 
+                  key={`${problem.id || problem._id}-${index}`} 
                   problem={problem} 
                   index={index}
                 />

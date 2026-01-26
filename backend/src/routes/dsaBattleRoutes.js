@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const auth = require('../middleware/auth');
+const { auth } = require('../middleware/auth');
 const validate = require('../middleware/validate');
 const Joi = require('joi');
 const dsaBattleController = require('../controllers/dsaBattleController');

@@ -98,6 +98,7 @@ export default function CodingHome() {
                   key={language.id} 
                   language={language} 
                   index={index}
+                  problems={allProblems.filter((p: any) => p.language === language.id)}
                 />
               ))}
             </div>

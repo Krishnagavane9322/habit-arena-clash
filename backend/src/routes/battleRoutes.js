@@ -1,5 +1,5 @@
 const express = require('express');
-const auth = require('../middleware/auth');
+const { auth, optionalAuth } = require('../middleware/auth');
 const validate = require('../middleware/validate');
 const battleController = require('../controllers/battleController');
 const battleResultsController = require('../controllers/battleResultsController');
@@ -9,7 +9,7 @@ const router = express.Router();
 
 // Specific routes MUST come before :id wildcard routes
 router.post('/', auth, validate(battleValidation.createBattle), battleController.createBattle);
-router.get('/', auth, battleController.getBattles);
+router.get('/', optionalAuth, battleController.getBattles);
 
 // :id routes come after specific routes
 router.get('/:id', auth, battleController.getBattle);

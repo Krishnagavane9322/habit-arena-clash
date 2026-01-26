@@ -269,7 +269,7 @@ const Index = () => {
 
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
             {featuredBattles.map((battle) => (
-              <BattleCard key={battle.id} battle={battle} />
+              <BattleCard key={battle._id} battle={battle} />
             ))}
           </div>
 

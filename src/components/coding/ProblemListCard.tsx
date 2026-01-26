@@ -31,7 +31,12 @@ const difficultyConfig = {
 };
 
 export function ProblemListCard({ problem, index, isSolved = false }: ProblemListCardProps) {
-  const config = difficultyConfig[problem.difficulty];
+  // Normalize difficulty to Title Case (e.g., 'easy' -> 'Easy')
+  const difficulty = problem.difficulty 
+    ? problem.difficulty.charAt(0).toUpperCase() + problem.difficulty.slice(1).toLowerCase() 
+    : 'Easy';
+    
+  const config = difficultyConfig[difficulty as keyof typeof difficultyConfig] || difficultyConfig.Easy;
 
   return (
     <motion.div
@@ -90,7 +95,7 @@ export function ProblemListCard({ problem, index, isSolved = false }: ProblemLis
             </div>
             
             {/* Solve button */}
-            <Link to={`/coding/problem/${problem.id}`}>
+            <Link to={`/coding/problem/${problem._id || problem.id}`}>
               <Button 
                 size="sm" 
                 variant={isSolved ? 'outline' : 'default'}

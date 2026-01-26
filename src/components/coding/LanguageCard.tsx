@@ -2,27 +2,25 @@ import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { CodingLanguage, getAllProblems } from '@/data/codingData';
+import { CodingLanguage } from '@/data/codingData';
 import { useMemo } from 'react';
 
 interface LanguageCardProps {
   language: CodingLanguage;
   index: number;
+  problems: any[];
 }
 
-export function LanguageCard({ language, index }: LanguageCardProps) {
-  // Calculate real stats from mock data
+export function LanguageCard({ language, index, problems }: LanguageCardProps) {
+  // Calculate real stats from passed problems
   const stats = useMemo(() => {
-    const allProblems = getAllProblems();
-    const langProblems = allProblems.filter(p => p.language === language.id);
-    
     return {
-      total: langProblems.length,
-      easy: langProblems.filter(p => p.difficulty === 'Easy').length,
-      medium: langProblems.filter(p => p.difficulty === 'Medium').length,
-      hard: langProblems.filter(p => p.difficulty === 'Hard').length,
+      total: problems.length,
+      easy: problems.filter(p => p.difficulty?.toLowerCase() === 'easy').length,
+      medium: problems.filter(p => p.difficulty?.toLowerCase() === 'medium').length,
+      hard: problems.filter(p => p.difficulty?.toLowerCase() === 'hard').length,
     };
-  }, [language.id]);
+  }, [problems]);
 
   return (
     <motion.div
