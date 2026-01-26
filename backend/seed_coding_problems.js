@@ -82,6 +82,64 @@ const codingProblems = [
     ],
     tags: ['array', 'dynamic-programming']
   },
+  {
+    title: 'First Unique Character in a String',
+    description: 'Given a string s, find the first non-repeating character in it and return its index. If it does not exist, return -1.',
+    difficulty: 'easy',
+    category: 'Strings',
+    language: 'javascript',
+    functionName: 'firstUniqChar',
+    xpReward: 40,
+    timeLimit: 20,
+    starterCode: `function firstUniqChar(s) {
+    // Your code here
+    return -1;
+}`,
+    testCases: [
+      { input: '"leetcode"', expectedOutput: '0' },
+      { input: '"loveleetcode"', expectedOutput: '2' },
+      { input: '"aabb"', expectedOutput: '-1' }
+    ],
+    tags: ['hash-table', 'string']
+  },
+  {
+    title: 'Move Zeroes',
+    description: 'Given an integer array nums, move all 0\'s to the end of it while maintaining the relative order of the non-zero elements.',
+    difficulty: 'easy',
+    category: 'Arrays',
+    language: 'javascript',
+    functionName: 'moveZeroes',
+    xpReward: 40,
+    timeLimit: 20,
+    starterCode: `function moveZeroes(nums) {
+    // Your code here
+}`,
+    testCases: [
+      { input: '[0,1,0,3,12]', expectedOutput: '[1,3,12,0,0]' },
+      { input: '[0]', expectedOutput: '[0]' }
+    ],
+    tags: ['array', 'two-pointers']
+  },
+  {
+    title: 'Fizz Buzz',
+    description: 'Given an integer n, return a string array answer (1-indexed) where: answer[i] is "FizzBuzz" if i is divisible by 3 and 5, "Fizz" if i is divisible by 3, "Buzz" if i is divisible by 5, or the number i itself.',
+    difficulty: 'easy',
+    category: 'Math',
+    language: 'javascript',
+    functionName: 'fizzBuzz',
+    xpReward: 30,
+    timeLimit: 15,
+    starterCode: `function fizzBuzz(n) {
+    // Your code here
+    return [];
+}`,
+    testCases: [
+      { input: '3', expectedOutput: '["1","2","Fizz"]' },
+      { input: '5', expectedOutput: '["1","2","Fizz","4","Buzz"]' },
+      { input: '15', expectedOutput: '["1","2","Fizz","4","Buzz","Fizz","7","8","Fizz","Buzz","11","Fizz","13","14","FizzBuzz"]' }
+    ],
+    tags: ['math', 'string', 'simulation']
+  },
 
   // Python Problems
   {
@@ -161,7 +219,7 @@ def mergeTwoLists(list1, list2):
 #         self.next = next
 
 class Solution:
-    def reverseList(self, head: ListNode) -> ListNode:
+    def reverseList(self, head):
         # Your code here
         pass`,
     testCases: [
@@ -169,6 +227,61 @@ class Solution:
       { input: '[1,2]', expectedOutput: '[2,1]' }
     ],
     tags: ['linked-list', 'recursion']
+  },
+  {
+    title: 'Group Anagrams',
+    description: 'Given an array of strings strs, group the anagrams together. You can return the answer in any order.',
+    difficulty: 'medium',
+    category: 'Hash Table',
+    language: 'python',
+    functionName: 'groupAnagrams',
+    xpReward: 100,
+    timeLimit: 35,
+    starterCode: `def groupAnagrams(strs):
+    # Your code here
+    pass`,
+    testCases: [
+      { input: '["eat","tea","tan","ate","nat","bat"]', expectedOutput: '[["bat"],["nat","tan"],["ate","eat","tea"]]' },
+      { input: '[""]', expectedOutput: '[[""]]' },
+      { input: '["a"]', expectedOutput: '[["a"]]' }
+    ],
+    tags: ['array', 'hash-table', 'string']
+  },
+  {
+    title: 'Climbing Stairs',
+    description: 'You are climbing a staircase. It takes n steps to reach the top. Each time you can either climb 1 or 2 steps. In how many distinct ways can you climb to the top?',
+    difficulty: 'easy',
+    category: 'Dynamic Programming',
+    language: 'python',
+    functionName: 'climbStairs',
+    xpReward: 50,
+    timeLimit: 20,
+    starterCode: `def climbStairs(n):
+    # Your code here
+    pass`,
+    testCases: [
+      { input: '2', expectedOutput: '2' },
+      { input: '3', expectedOutput: '3' }
+    ],
+    tags: ['math', 'dynamic-programming', 'memoization']
+  },
+  {
+    title: 'Valid Anagram (Python)',
+    description: 'Given two strings s and t, return true if t is an anagram of s, and false otherwise.',
+    difficulty: 'easy',
+    category: 'Hash Table',
+    language: 'python',
+    functionName: 'isAnagram',
+    xpReward: 40,
+    timeLimit: 15,
+    starterCode: `def isAnagram(s, t):
+    # Your code here
+    pass`,
+    testCases: [
+      { input: '"anagram", "nagaram"', expectedOutput: 'True' },
+      { input: '"rat", "car"', expectedOutput: 'False' }
+    ],
+    tags: ['hash-table', 'string', 'sorting']
   },
 
   // C++ Problems
@@ -230,6 +343,64 @@ class Solution:
     ],
     tags: ['array', 'sorting']
   },
+  {
+    title: 'Container With Most Water',
+    description: 'You are given an integer array height of length n. Find two lines that together with the x-axis form a container, such that the container contains the most water.',
+    difficulty: 'medium',
+    category: 'Two Pointers',
+    language: 'cpp',
+    functionName: 'maxArea',
+    xpReward: 100,
+    timeLimit: 35,
+    starterCode: `int maxArea(vector<int>& height) {
+    // Your code here
+    return 0;
+}`,
+    testCases: [
+      { input: '[1,8,6,2,5,4,8,3,7]', expectedOutput: '49' },
+      { input: '[1,1]', expectedOutput: '1' }
+    ],
+    tags: ['array', 'two-pointers', 'greedy']
+  },
+  {
+    title: '3Sum',
+    description: 'Given an integer array nums, return all the triplets [nums[i], nums[j], nums[k]] such that i != j, i != k, and j != k, and nums[i] + nums[j] + nums[k] == 0.',
+    difficulty: 'medium',
+    category: 'Two Pointers',
+    language: 'cpp',
+    functionName: 'threeSum',
+    xpReward: 120,
+    timeLimit: 45,
+    starterCode: `vector<vector<int>> threeSum(vector<int>& nums) {
+    // Your code here
+    return {};
+}`,
+    testCases: [
+      { input: '[-1,0,1,2,-1,-4]', expectedOutput: '[[-1,-1,2],[-1,0,1]]' },
+      { input: '[0,1,1]', expectedOutput: '[]' },
+      { input: '[0,0,0]', expectedOutput: '[[0,0,0]]' }
+    ],
+    tags: ['array', 'two-pointers', 'sorting']
+  },
+  {
+    title: 'Trapping Rain Water',
+    description: 'Given n non-negative integers representing an elevation map where the width of each bar is 1, compute how much water it can trap after raining.',
+    difficulty: 'hard',
+    category: 'Two Pointers',
+    language: 'cpp',
+    functionName: 'trap',
+    xpReward: 200,
+    timeLimit: 60,
+    starterCode: `int trap(vector<int>& height) {
+    // Your code here
+    return 0;
+}`,
+    testCases: [
+      { input: '[0,1,0,2,1,0,1,3,2,1,2,1]', expectedOutput: '6' },
+      { input: '[4,2,0,3,2,5]', expectedOutput: '9' }
+    ],
+    tags: ['array', 'two-pointers', 'dynamic-programming', 'stack']
+  },
 
   // Java Problems
   {
@@ -288,6 +459,138 @@ class Solution:
       { input: '[1]', expectedOutput: '[[1]]' }
     ],
     tags: ['tree', 'breadth-first-search']
+  },
+  {
+    title: 'Number of Islands',
+    description: 'Given an m x n 2D binary grid grid which represents a map of \'1\'s (land) and \'0\'s (water), return the number of islands.',
+    difficulty: 'medium',
+    category: 'Graphs',
+    language: 'java',
+    functionName: 'numIslands',
+    xpReward: 120,
+    timeLimit: 45,
+    starterCode: `public int numIslands(char[][] grid) {
+    // Your code here
+    return 0;
+}`,
+    testCases: [
+      { input: '[["1","1","1","1","0"],["1","1","0","1","0"],["1","1","0","0","0"],["0","0","0","0","0"]]', expectedOutput: '1' },
+      { input: '[["1","1","0","0","0"],["1","1","0","0","0"],["0","0","1","0","0"],["0","0","0","1","1"]]', expectedOutput: '3' }
+    ],
+    tags: ['array', 'depth-first-search', 'breadth-first-search', 'union-find', 'matrix']
+  },
+  {
+    title: 'Product of Array Except Self',
+    description: 'Given an integer array nums, return an array answer such that answer[i] is equal to the product of all the elements of nums except nums[i].',
+    difficulty: 'medium',
+    category: 'Arrays',
+    language: 'java',
+    functionName: 'productExceptSelf',
+    xpReward: 100,
+    timeLimit: 35,
+    starterCode: `public int[] productExceptSelf(int[] nums) {
+    // Your code here
+    return new int[nums.length];
+}`,
+    testCases: [
+      { input: '[1,2,3,4]', expectedOutput: '[24,12,8,6]' },
+      { input: '[-1,1,0,-3,3]', expectedOutput: '[0,0,9,0,0]' }
+    ],
+    tags: ['array', 'prefix-sum']
+  },
+  {
+    title: 'Valid Anagram (JavaScript)',
+    description: 'Given two strings s and t, return true if t is an anagram of s, and false otherwise.',
+    difficulty: 'easy',
+    category: 'Hash Table',
+    language: 'javascript',
+    functionName: 'isAnagram',
+    xpReward: 40,
+    timeLimit: 15,
+    starterCode: `function isAnagram(s, t) {
+    // Your code here
+    return false;
+}`,
+    testCases: [
+      { input: '"anagram", "nagaram"', expectedOutput: 'true' },
+      { input: '"rat", "car"', expectedOutput: 'false' }
+    ],
+    tags: ['hash-table', 'string', 'sorting']
+  },
+  {
+    title: 'Best Time to Buy and Sell Stock',
+    description: 'Find the maximum profit you can achieve from buy and sell stock.',
+    difficulty: 'easy',
+    category: 'Arrays',
+    language: 'javascript',
+    functionName: 'maxProfit',
+    xpReward: 50,
+    timeLimit: 25,
+    starterCode: `function maxProfit(prices) {
+    // Your code here
+    return 0;
+}`,
+    testCases: [
+      { input: '[7,1,5,3,6,4]', expectedOutput: '5' },
+      { input: '[7,6,4,3,1]', expectedOutput: '0' }
+    ],
+    tags: ['array', 'dynamic-programming']
+  },
+  {
+    title: 'Word Search',
+    description: 'Given an m x n grid of characters board and a string word, return true if word exists in the grid.',
+    difficulty: 'medium',
+    category: 'Backtracking',
+    language: 'python',
+    functionName: 'exist',
+    xpReward: 120,
+    timeLimit: 45,
+    starterCode: `def exist(board, word):
+    # Your code here
+    pass`,
+    testCases: [
+      { input: '[["A","B","C","E"],["S","F","C","S"],["A","D","E","E"]], "ABCCED"', expectedOutput: 'True' },
+      { input: '[["A","B","C","E"],["S","F","C","S"],["A","D","E","E"]], "SEE"', expectedOutput: 'True' }
+    ],
+    tags: ['array', 'backtracking', 'matrix']
+  },
+  {
+    title: 'Search in Rotated Sorted Array',
+    description: 'Given the array nums after the possible rotation and an integer target, return the index of target if it is in nums, or -1 if it is not in nums.',
+    difficulty: 'medium',
+    category: 'Binary Search',
+    language: 'cpp',
+    functionName: 'search',
+    xpReward: 100,
+    timeLimit: 30,
+    starterCode: `int search(vector<int>& nums, int target) {
+    // Your code here
+    return -1;
+}`,
+    testCases: [
+      { input: '[4,5,6,7,0,1,2], 0', expectedOutput: '4' },
+      { input: '[4,5,6,7,0,1,2], 3', expectedOutput: '-1' }
+    ],
+    tags: ['array', 'binary-search']
+  },
+  {
+    title: 'Kth Largest Element in an Array',
+    description: 'Given an integer array nums and an integer k, return the kth largest element in the array.',
+    difficulty: 'medium',
+    category: 'Heap',
+    language: 'java',
+    functionName: 'findKthLargest',
+    xpReward: 100,
+    timeLimit: 30,
+    starterCode: `public int findKthLargest(int[] nums, int k) {
+    // Your code here
+    return 0;
+}`,
+    testCases: [
+      { input: '[3,2,1,5,6,4], 2', expectedOutput: '5' },
+      { input: '[3,2,3,1,2,4,5,5,6], 4', expectedOutput: '4' }
+    ],
+    tags: ['array', 'divide-and-conquer', 'sorting', 'heap', 'quickselect']
   }
 ];
 
