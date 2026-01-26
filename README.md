@@ -31,7 +31,8 @@ A gamified platform combining habit tracking with competitive coding challenges.
 #### Coding Arena
 
 - Multi-language support: Python, JavaScript, Java, C++
-- Language-specific problem sets
+- **Language-specific problem sets**: 30+ high-quality problems for JavaScript, Python, C++, and Java
+- **Improved Leaderboard Stability**: Graceful handling of empty states and small participant counts
 - Topic-based filtering
 - In-browser Monaco code editor
 - Syntax highlighting for all languages
@@ -165,6 +166,11 @@ GOOGLE_CLIENT_ID=your_google_client_id
 EMAIL_USERNAME=your_email@gmail.com
 EMAIL_PASSWORD=your_app_password
 EMAIL_FROM=noreply@habitbattlearena.com
+
+# For Production:
+# NODE_ENV=production
+# CLIENT_URL=https://your-production-frontend-url.com
+# SERVER_URL=https://your-production-backend-url.com
 ```
 
 **Google OAuth Setup:**
@@ -176,11 +182,13 @@ EMAIL_FROM=noreply@habitbattlearena.com
 5. Add authorized redirect URIs: `http://localhost:5173`
 6. Copy Client ID to `.env` and `src/main.tsx`
 
-7. **Seed Database (Optional)**
+7. **Seed Database**
 
 ```bash
 cd backend
 node seed_powerups.js
+node seed_coding_problems.js
+node src/scripts/seedProblems.js  # For DSA problems
 ```
 
 6. **Run the Application**
@@ -386,9 +394,9 @@ Habit-Battle-Arena/
 - JWT token authentication
 - Protected API routes with auth middleware
 - Input validation with Joi
-- XSS protection
-- CORS configuration
-- Environment variable protection
+- Cross-Origin-Opener-Policy (COOP) optimized for OAuth
+- Render-ready: `trust proxy` enabled for correct rate limiting
+- SPA Routing: Backend support for direct navigation to frontend routes
 - Secure password reset flow
 
 ## 📊 Database Schema
