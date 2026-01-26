@@ -47,12 +47,37 @@ const getBattles = catchAsync(async (req, res) => {
   const battles = await Battle.find(query)
     .populate('creator', 'username avatar')
     .sort({ createdAt: -1 });
+
+  const battleIds = battles.map(b => b._id);
+
+  // Optimized: Fetch all participant counts in one aggregation query
+  // This replaces N queries (where N is number of battles) with 1 query
+  const participantCounts = await Participant.aggregate([
+    {
+      $match: {
+        battle: { $in: battleIds },
+        isActive: true
+      }
+    },
+    {
+      $group: {
+        _id: '$battle',
+        count: { $sum: 1 }
+      }
+    }
+  ]);
+
+  // Create a map for O(1) lookup
+  const countMap = participantCounts.reduce((acc, curr) => {
+    acc[curr._id.toString()] = curr.count;
+    return acc;
+  }, {});
   
   const now = new Date();
   
   // Get participant counts and update status for each battle
-  const battlesWithCounts = await Promise.all(battles.map(async (battle) => {
-    const participantCount = await Participant.countDocuments({ battle: battle._id, isActive: true });
+  const battlesWithCounts = battles.map((battle) => {
+    const participantCount = countMap[battle._id.toString()] || 0;
     
     // Calculate status based on dates
     const start = new Date(battle.startDate);
@@ -72,7 +97,7 @@ const getBattles = catchAsync(async (req, res) => {
       currentParticipants: participantCount,
       status
     };
-  }));
+  });
   
   res.json(battlesWithCounts);
 });
