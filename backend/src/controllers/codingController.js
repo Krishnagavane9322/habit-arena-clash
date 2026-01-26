@@ -4,8 +4,10 @@ const Problem = require('../models/Problem');
 const User = require('../models/User');
 const Submission = require('../models/Submission');
 const jdoodleService = require('../services/jdoodleService');
+const localRunnerService = require('../services/localRunnerService');
 const antiCheatService = require('../services/antiCheatService');
 const logger = require('../config/logger');
+const cacheService = require('../services/cacheService');
 
 // Helper function to check and apply Double XP
 const applyDoubleXP = (user, baseXP) => {
@@ -65,7 +67,7 @@ const getProblem = catchAsync(async (req, res) => {
 
 // Run code against visible test cases
 const runCode = catchAsync(async (req, res) => {
-  const { code, language, input } = req.body;
+  const { code, language, input, functionName, testCases: customTestCases } = req.body;
   const problemId = req.params.id;
   
   const problem = await Problem.findById(problemId);
@@ -73,16 +75,41 @@ const runCode = catchAsync(async (req, res) => {
     throw new ApiError(404, 'Problem not found');
   }
   
-  // Get only visible test cases
-  const visibleTests = problem.testCases.filter(tc => !tc.isHidden);
-  
-  if (visibleTests.length === 0) {
-    throw new ApiError(400, 'No visible test cases available');
+  // Use custom test cases if provided, otherwise get visible test cases from problem
+  let testCasesToRun = [];
+  if (customTestCases && Array.isArray(customTestCases) && customTestCases.length > 0) {
+    // Normalize field names (frontend uses 'expected', backend/service uses 'expectedOutput')
+    testCasesToRun = customTestCases.map(tc => ({
+      input: tc.input,
+      expectedOutput: tc.expectedOutput || tc.expected || ''
+    }));
+  } else {
+    testCasesToRun = problem.testCases.filter(t => !t.isHidden).slice(0, 3);
   }
   
   try {
-    // Run code against visible tests
-    const result = await jdoodleService.runTestCases(language, code, visibleTests, req.body.functionName);
+    // Try JDoodle first, then fallback to local runner if limits hit or in development for JS/Python
+    let result;
+    const isLocalSupported = ['javascript', 'python'].includes(language);
+    
+    try {
+      console.log(`🚀 Running ${testCasesToRun.length} test cases via JDoodle for problem ${problemId} (${language})`);
+      result = await jdoodleService.runTestCases(language, code, testCasesToRun, functionName);
+      
+      // If result contains limit reached error, trigger local fallback
+      if (result.testResults.some(r => r.error && r.error.includes('Daily limit reached'))) {
+        throw new Error('JDoodle limit reached');
+      }
+    } catch (jdError) {
+      if (isLocalSupported) {
+        console.log(`⚠️ JDoodle failed/limited. Falling back to Local Runner...`);
+        result = await localRunnerService.runTestCases(language, code, testCasesToRun, functionName);
+      } else {
+        throw jdError;
+      }
+    }
+
+    console.log(`✅ Execution complete. passed: ${result.passedTests}/${result.totalTests}`);
     
     res.json({
       success: true,
@@ -101,7 +128,7 @@ const runCode = catchAsync(async (req, res) => {
 
 // Submit solution
 const submitSolution = catchAsync(async (req, res) => {
-  const { code } = req.body;
+  const { code, language, functionName } = req.body;
   const problemId = req.params.id;
   const userId = req.user.id;
   
@@ -116,7 +143,6 @@ const submitSolution = catchAsync(async (req, res) => {
   }
   
   const user = await User.findById(userId);
-  const language = problem.language; // Use problem's language
   
   // Anti-cheat checks
   const recentSubmissions = await Submission.find({
@@ -138,8 +164,26 @@ const submitSolution = catchAsync(async (req, res) => {
   }
   
   try {
-    // Run code against ALL test cases
-    const result = await jdoodleService.runTestCases(language, code, problem.testCases, req.body.functionName);
+    // Try JDoodle first, then fallback to local runner if limits hit or in development for JS/Python
+    let result;
+    const isLocalSupported = ['javascript', 'python'].includes(language);
+    
+    try {
+      console.log(`🚀 Submitting solution via JDoodle for problem ${problemId} (${language})`);
+      result = await jdoodleService.runTestCases(language, code, problem.testCases, functionName);
+      
+      // If result contains limit reached error, trigger local fallback
+      if (result.testResults.some(r => r.error && r.error.includes('Daily limit reached'))) {
+        throw new Error('JDoodle limit reached');
+      }
+    } catch (jdError) {
+      if (isLocalSupported) {
+        console.log(`⚠️ JDoodle failed/limited on submission. Falling back to Local Runner...`);
+        result = await localRunnerService.runTestCases(language, code, problem.testCases, functionName);
+      } else {
+        throw jdError;
+      }
+    }
     
     const alreadySolved = user.dsaSolved.some(
       s => s.problemId && s.problemId.toString() === problemId
@@ -172,6 +216,10 @@ const submitSolution = catchAsync(async (req, res) => {
     problem.submissions = (problem.submissions || 0) + 1;
     problem.successRate = Math.round((problem.solvedBy.length / problem.submissions) * 100);
     await problem.save();
+
+    // Invalidate caches
+    await cacheService.invalidateProblems();
+    await cacheService.invalidateLeaderboards();
     
     // Create submission record
     const submission = await Submission.create({

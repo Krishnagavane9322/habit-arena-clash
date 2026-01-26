@@ -1,44 +1,134 @@
-import { useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { useParams, useNavigate, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ArrowLeft, Play, Send, Lightbulb, Clock, Trophy, Zap, CheckCircle, XCircle } from 'lucide-react';
+import { 
+  ArrowLeft, Play, Send, ChevronDown, ChevronUp, 
+  Zap, Clock, CheckCircle, XCircle, Lightbulb,
+  Layout, Maximize2, Terminal, Settings2, RotateCcw
+} from 'lucide-react';
 import { Navbar } from '@/components/layout/Navbar';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import {
+  ResizableHandle,
+  ResizablePanel,
+  ResizablePanelGroup,
+} from "@/components/ui/resizable";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@/components/ui/tabs";
+import { 
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { CodeEditor } from '@/components/ide/CodeEditor';
-import { AIFeedbackPanel } from '@/components/arena/AIFeedbackPanel';
+import { TestCasePanel, TestResult } from '@/components/ide/TestCasePanel';
+import XPGainAnimation from '@/components/effects/XPGainAnimation';
 import { ShareResultModal } from '@/components/arena/ShareResultModal';
 import Confetti from '@/components/effects/Confetti';
-import { useQuery, useMutation } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '@/lib/api';
 import type { ArenaProblem, AIFeedback } from '@/data/arenaData';
-import { toast } from '@/hooks/use-toast';
+import { useCodingStore } from '@/stores/codingStore';
+import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
+import { useAuthStore } from '@/stores/authStore';
 
-type TestResult = { input: string; expected: string; actual: string; passed: boolean };
+const difficultyConfig = {
+  easy: { color: 'text-gaming-success', bg: 'bg-gaming-success/10', border: 'border-gaming-success/30' },
+  medium: { color: 'text-gaming-xp', bg: 'bg-gaming-xp/10', border: 'border-gaming-xp/30' },
+  hard: { color: 'text-gaming-hp', bg: 'bg-gaming-hp/10', border: 'border-gaming-hp/30' },
+};
 
 export default function DSAProblemPage() {
-  const { id } = useParams();
+  const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { toast } = useToast();
   
+  // States
+  const [activeTestIndex, setActiveTestIndex] = useState(0);
+  const [consoleExpanded, setConsoleExpanded] = useState(true);
+  const [consoleTab, setConsoleTab] = useState('testcase');
+  const [localTestCases, setLocalTestCases] = useState<{ input: string, expected: string }[]>([]);
+  const [showHints, setShowHints] = useState(false);
+  const [showConfetti, setShowConfetti] = useState(false);
+  const [showShare, setShowShare] = useState(false);
+
+  const {
+    currentLanguage,
+    currentCode,
+    isRunning,
+    isSubmitting,
+    testResults,
+    submissionStatus,
+    showXpAnimation,
+    xpGained,
+    setCurrentLanguage,
+    setCurrentCode,
+    setIsRunning,
+    setIsSubmitting,
+    setTestResults,
+    setSubmissionStatus,
+    triggerXpGain,
+    hideXpAnimation,
+    resetProblemState,
+  } = useCodingStore();
+
+  const queryClient = useQueryClient();
+
   // Fetch problem from backend
   const { data: problem, isLoading, error } = useQuery({
     queryKey: ['dsa-problem', id],
     queryFn: async () => {
       const response = await api.get(`/dsa/problems/${id}`);
-      return response.data as ArenaProblem;
+      return response.data.problem as ArenaProblem;
     },
     enabled: !!id,
   });
 
+  // Initialize code when problem or language changes
+  useEffect(() => {
+    if (problem) {
+      // Set current language from problem if mismatched
+      if (!currentLanguage) {
+        setCurrentLanguage('javascript');
+      }
+      
+      const starterCode = problem.starterCode[currentLanguage || 'javascript'] || '';
+      
+      if (starterCode && !currentCode) {
+        setCurrentCode(starterCode);
+        resetProblemState();
+      }
+
+      // Initialize local test cases
+      if (problem.testCases && localTestCases.length === 0) {
+        setLocalTestCases(problem.testCases.filter(t => !t.isHidden).map(t => ({
+          input: t.input,
+          expected: t.expected || (t as any).expectedOutput
+        })));
+      }
+    }
+  }, [problem, currentLanguage, currentCode]);
+
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-background">
+      <div className="min-h-screen bg-background flex flex-col">
         <Navbar />
-        <div className="container mx-auto px-4 pt-24 flex items-center justify-center">
-          <p className="text-muted-foreground">Loading problem...</p>
+        <div className="flex-1 flex items-center justify-center">
+          <p className="text-muted-foreground animate-pulse">Loading problem...</p>
         </div>
       </div>
     );
@@ -46,233 +136,298 @@ export default function DSAProblemPage() {
 
   if (error || !problem) {
     return (
-      <div className="min-h-screen bg-background">
+      <div className="min-h-screen bg-background flex flex-col">
         <Navbar />
-        <div className="container mx-auto px-4 pt-24 flex items-center justify-center">
-          <p className="text-destructive">Error loading problem. Please try again.</p>
+        <div className="flex-1 flex items-center justify-center">
+          <div className="text-center">
+            <h1 className="text-2xl font-bold text-foreground mb-4">Problem not found</h1>
+            <Link to="/dsa-arena">
+              <Button>Back to Arena</Button>
+            </Link>
+          </div>
         </div>
       </div>
     );
   }
 
-  return <DSAProblemContent problem={problem} navigate={navigate} />;
-}
+  const config = difficultyConfig[problem.difficulty] || difficultyConfig.easy;
 
-function DSAProblemContent({ problem, navigate }: { problem: ArenaProblem; navigate: any }) {
-
-  const [language, setLanguage] = useState<'javascript' | 'python' | 'cpp' | 'java'>('javascript');
-  const [code, setCode] = useState(problem.starterCode[language]);
-  const [testResults, setTestResults] = useState<TestResult[]>([]);
-  const [showHints, setShowHints] = useState(false);
-  const [aiFeedback, setAiFeedback] = useState<AIFeedback | null>(null);
-  const [showConfetti, setShowConfetti] = useState(false);
-  const [showShare, setShowShare] = useState(false);
-  const [activeTab, setActiveTab] = useState('description');
-
-  const handleLanguageChange = (lang: 'javascript' | 'python' | 'cpp' | 'java') => {
-    setLanguage(lang);
-    setCode(problem.starterCode[lang]);
+  const handleRun = async () => {
+    setIsRunning(true);
+    setTestResults([]);
+    setConsoleExpanded(true);
+    
+    try {
+      const response = await api.post(`/dsa/problems/${id}/run`, {
+        code: currentCode,
+        language: currentLanguage,
+        testCases: localTestCases
+      });
+      
+      const { testResults: results, passedTests, totalTests } = response.data;
+      
+      const formattedResults: TestResult[] = results.map((r: any) => ({
+        input: r.input,
+        expected: r.expectedOutput,
+        actual: r.actualOutput,
+        passed: r.passed,
+        executionTime: r.executionTime,
+        error: r.error,
+        status: r.status,
+        stdout: r.stdout
+      }));
+      
+      setTestResults(formattedResults);
+      setConsoleTab('result');
+      
+      if (passedTests === totalTests) {
+        toast({ title: "✅ All tests passed!", description: "Ready to submit?" });
+      }
+    } catch (err: any) {
+      toast({
+        title: "Execution error",
+        description: err.response?.data?.message || err.message,
+        variant: "destructive",
+      });
+    } finally {
+      setIsRunning(false);
+    }
   };
 
-  // Mutation for running code (test cases only)
-  const runMutation = useMutation({
-    mutationFn: async () => {
-      const response = await api.post(`/dsa/problems/${problem.id}/submit`, {
-        code,
-        language,
-        testOnly: true
+  const handleSubmit = async () => {
+    setIsSubmitting(true);
+    setTestResults([]);
+    setConsoleExpanded(true);
+    
+    try {
+      const response = await api.post(`/dsa/problems/${id}/submit`, {
+        code: currentCode,
+        language: currentLanguage
       });
-      return response.data;
-    },
-    onSuccess: (data) => {
-      setTestResults(data.testResults || []);
-      setActiveTab('testcases');
-      toast({ 
-        title: data.allPassed ? "✅ All tests passed!" : "⚠️ Some tests failed",
-        description: `${data.passedCount}/${data.totalCount} test cases passed`
-      });
-    },
-    onError: (error: any) => {
-      toast({ 
-        title: "Error running code", 
-        description: error.response?.data?.message || "Please try again",
-        variant: "destructive" 
-      });
-    }
-  });
-
-  // Mutation for submitting code (full submission)
-  const submitMutation = useMutation({
-    mutationFn: async () => {
-      const response = await api.post(`/dsa/problems/${problem.id}/submit`, {
-        code,
-        language,
-        testOnly: false
-      });
-      return response.data;
-    },
-    onSuccess: (data) => {
-      setTestResults(data.testResults || []);
-      setAiFeedback(data.aiFeedback || null);
-      setActiveTab('testcases');
-
-      if (data.allPassed) {
+      
+      const { success, status, xpEarned, isFirstSolve, testResults: serverResults } = response.data;
+      
+      if (success && status === 'accepted') {
+        setSubmissionStatus('success');
+        setConsoleTab('result');
         setShowConfetti(true);
-        toast({ title: "🎉 Problem Solved!", description: `+${data.xpEarned || problem.xpReward} XP earned!` });
+        if (isFirstSolve) triggerXpGain(xpEarned);
+        
         setTimeout(() => setShowShare(true), 1500);
       } else {
-        toast({ 
-          title: "❌ Some tests failed", 
-          description: `${data.passedCount}/${data.totalCount} test cases passed`,
-          variant: "destructive" 
-        });
+        setSubmissionStatus('failed');
+        setConsoleTab('result');
+        toast({ title: "❌ Submission failed", variant: "destructive" });
       }
-    },
-    onError: (error: any) => {
-      toast({ 
-        title: "Error submitting code", 
-        description: error.response?.data?.message || "Please try again",
-        variant: "destructive" 
-      });
+
+      if (serverResults) {
+        const formattedResults: TestResult[] = serverResults.map((r: any) => ({
+          input: r.input,
+          expected: r.expectedOutput,
+          actual: r.actualOutput,
+          passed: r.passed,
+          executionTime: r.executionTime,
+          error: r.error,
+          status: r.status,
+          stdout: r.stdout
+        }));
+        setTestResults(formattedResults);
+      }
+    } catch (error: any) {
+      setSubmissionStatus('failed');
+      toast({ title: "Submission error", description: error.message, variant: "destructive" });
+    } finally {
+      setIsSubmitting(false);
     }
-  });
-
-  const runCode = () => {
-    runMutation.mutate();
   };
 
-  const submitCode = () => {
-    submitMutation.mutate();
+  const handleReset = () => {
+    const starterCode = problem.starterCode[currentLanguage || 'javascript'] || '';
+    setCurrentCode(starterCode);
+    toast({ title: "Code Reset" });
   };
 
-  const isRunning = runMutation.isPending || submitMutation.isPending;
-
-  const difficultyColors = {
-    easy: 'bg-gaming-success/20 text-gaming-success',
-    medium: 'bg-gaming-xp/20 text-gaming-xp',
-    hard: 'bg-gaming-hp/20 text-gaming-hp'
+  const handleTestCaseChange = (index: number, newInput: string) => {
+    const updated = [...localTestCases];
+    updated[index] = { ...updated[index], input: newInput };
+    setLocalTestCases(updated);
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background flex flex-col overflow-hidden">
       <Navbar />
       {showConfetti && <Confetti />}
+      <XPGainAnimation xp={xpGained} show={showXpAnimation} onComplete={hideXpAnimation} />
       
-      <main className="container mx-auto px-4 pt-20 pb-8">
-        {/* Header */}
-        <div className="flex items-center justify-between mb-4">
-          <Button variant="ghost" onClick={() => navigate('/dsa-arena')}>
-            <ArrowLeft className="w-4 h-4 mr-2" /> Back to Arena
-          </Button>
-          <div className="flex items-center gap-4">
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Clock className="w-4 h-4" />
-              <span>{problem.timeLimit} min</span>
+      <main className="flex-1 pt-12 flex flex-col h-screen">
+        {/* Top Header */}
+        <div className="bg-card border-b border-border px-4 py-2 flex items-center justify-between shrink-0 h-14">
+          <div className="flex items-center gap-3">
+            <button onClick={() => navigate('/dsa-arena')} className="text-muted-foreground hover:text-foreground">
+              <ArrowLeft className="w-4 h-4" />
+            </button>
+            <span className="text-sm font-medium border-l border-border pl-3">{problem.title}</span>
+            <Badge variant="outline" className={cn('text-[10px] h-5', config.color, config.bg, config.border)}>
+              {problem.difficulty.toUpperCase()}
+            </Badge>
+          </div>
+          
+          <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1 text-xs text-gaming-xp font-medium bg-gaming-xp/10 px-2 py-1 rounded">
+              <Zap className="w-3 h-3" /> {problem.xpReward} XP
             </div>
-            <div className="flex items-center gap-2 text-sm text-gaming-xp">
-              <Zap className="w-4 h-4" />
-              <span>{problem.xpReward} XP</span>
-            </div>
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handleReset}>
+                    <RotateCcw className="w-4 h-4" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>Reset Code</TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
           </div>
         </div>
 
-        {/* Main Layout */}
-        <div className="grid lg:grid-cols-2 gap-6 h-[calc(100vh-160px)]">
-          {/* Left Panel - Problem Description */}
-          <div className="gaming-card p-6 overflow-y-auto">
-            <div className="flex items-center gap-3 mb-4">
-              <h1 className="font-display text-2xl font-bold text-foreground">{problem.title}</h1>
-              <Badge className={difficultyColors[problem.difficulty]}>{problem.difficulty.toUpperCase()}</Badge>
-            </div>
+        <ResizablePanelGroup direction="horizontal" className="flex-1">
+          {/* Left: Problem Details */}
+          <ResizablePanel defaultSize={40} minSize={20} className="bg-card border-r border-border">
+            <div className="h-full overflow-y-auto p-6 space-y-8 custom-scrollbar">
+              <Tabs defaultValue="description">
+                <TabsList className="mb-4">
+                  <TabsTrigger value="description">Description</TabsTrigger>
+                  <TabsTrigger value="hints">Hints</TabsTrigger>
+                </TabsList>
 
-            <Tabs value={activeTab} onValueChange={setActiveTab}>
-              <TabsList className="mb-4">
-                <TabsTrigger value="description">Description</TabsTrigger>
-                <TabsTrigger value="testcases">Test Cases {testResults.length > 0 && `(${testResults.filter(r => r.passed).length}/${testResults.length})`}</TabsTrigger>
-              </TabsList>
+                <TabsContent value="description" className="space-y-6">
+                  <div className="prose prose-invert max-w-none text-muted-foreground leading-relaxed whitespace-pre-wrap">
+                    {problem.description}
+                  </div>
 
-              <TabsContent value="description" className="space-y-6">
-                <div className="prose prose-invert max-w-none">
-                  <p className="text-foreground whitespace-pre-wrap">{problem.description}</p>
-                </div>
-
-                <div>
-                  <h3 className="font-semibold text-foreground mb-2">Examples</h3>
-                  {problem.examples.map((ex, i) => (
-                    <div key={i} className="p-4 rounded-lg bg-muted/50 mb-3 font-mono text-sm">
-                      <p className="text-muted-foreground">Input: <span className="text-foreground">{ex.input}</span></p>
-                      <p className="text-muted-foreground">Output: <span className="text-gaming-success">{ex.output}</span></p>
-                      {ex.explanation && <p className="text-muted-foreground mt-2 text-xs">{ex.explanation}</p>}
+                  {problem.examples && (
+                    <div className="space-y-4 pt-4">
+                      <h3 className="font-semibold text-foreground border-b border-border pb-2">Examples</h3>
+                      {problem.examples.map((ex, i) => (
+                        <div key={i} className="bg-muted/30 rounded-lg p-3 border border-border font-mono text-xs space-y-2">
+                          <p><span className="text-muted-foreground">Input: </span>{ex.input}</p>
+                          <p><span className="text-muted-foreground">Output: </span>{ex.output}</p>
+                          {ex.explanation && <p className="pt-2 border-t border-border/50 text-muted-foreground italic">{ex.explanation}</p>}
+                        </div>
+                      ))}
                     </div>
-                  ))}
-                </div>
+                  )}
 
-                <Button variant="outline" size="sm" onClick={() => setShowHints(!showHints)}>
-                  <Lightbulb className="w-4 h-4 mr-2" /> {showHints ? 'Hide Hints' : 'Show Hints'}
-                </Button>
-                {showHints && (
-                  <ul className="space-y-2 text-sm text-muted-foreground">
-                    {problem.hints.map((hint, i) => <li key={i}>💡 {hint}</li>)}
-                  </ul>
-                )}
-              </TabsContent>
+                  {problem.constraints && (
+                    <div className="space-y-2">
+                      <h3 className="font-semibold text-foreground">Constraints:</h3>
+                      <ul className="list-disc pl-5 space-y-1 text-sm text-muted-foreground">
+                        {problem.constraints.map((c, i) => <li key={i}>{c}</li>)}
+                      </ul>
+                    </div>
+                  )}
+                </TabsContent>
 
-              <TabsContent value="testcases" className="space-y-3">
-                {testResults.length === 0 ? (
-                  <p className="text-muted-foreground text-sm">Run your code to see test results</p>
-                ) : (
-                  testResults.map((result, i) => (
-                    <div key={i} className={cn("p-4 rounded-lg border", result.passed ? "border-gaming-success/30 bg-gaming-success/10" : "border-gaming-hp/30 bg-gaming-hp/10")}>
-                      <div className="flex items-center gap-2 mb-2">
-                        {result.passed ? <CheckCircle className="w-5 h-5 text-gaming-success" /> : <XCircle className="w-5 h-5 text-gaming-hp" />}
-                        <span className="font-medium text-foreground">Test Case {i + 1}</span>
+                <TabsContent value="hints" className="space-y-4">
+                  <div className="space-y-3">
+                    {problem.hints.map((hint, i) => (
+                      <div key={i} className="flex gap-3 text-sm text-muted-foreground bg-muted/20 p-3 rounded-lg border border-border/50">
+                        <Lightbulb className="w-4 h-4 text-gaming-xp shrink-0 mt-0.5" />
+                        <p>{hint}</p>
                       </div>
-                      <p className="text-xs font-mono text-muted-foreground">Input: {result.input}</p>
-                      <p className="text-xs font-mono text-muted-foreground">Expected: {result.expected}</p>
+                    ))}
+                  </div>
+                </TabsContent>
+              </Tabs>
+            </div>
+          </ResizablePanel>
+
+          <ResizableHandle withHandle />
+
+          {/* Right: Code Editor & Console */}
+          <ResizablePanel defaultSize={60} minSize={30}>
+            <ResizablePanelGroup direction="vertical">
+              <ResizablePanel defaultSize={consoleExpanded ? 60 : 100} minSize={30}>
+                <div className="flex flex-col h-full bg-background">
+                  <div className="flex items-center justify-between px-4 py-2 bg-muted/20 border-b border-border shrink-0">
+                    <Select value={currentLanguage} onValueChange={(v: any) => setCurrentLanguage(v)}>
+                      <SelectTrigger className="h-8 w-32 text-xs bg-background">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="javascript">JavaScript</SelectItem>
+                        <SelectItem value="python">Python</SelectItem>
+                        <SelectItem value="cpp">C++</SelectItem>
+                        <SelectItem value="java">Java</SelectItem>
+                      </SelectContent>
+                    </Select>
+
+                    <div className="flex items-center gap-2">
+                      <Button size="sm" variant="outline" className="h-8 gap-1.5 text-xs" onClick={handleRun} disabled={isRunning || isSubmitting}>
+                        {isRunning ? <Clock className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5 fill-current" />}
+                        Run
+                      </Button>
+                      <Button size="sm" className="h-8 gap-1.5 text-xs bg-gaming-success hover:bg-gaming-success/90 text-background font-bold shadow-lg" onClick={handleSubmit} disabled={isRunning || isSubmitting}>
+                        {isSubmitting ? <Clock className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+                        Submit
+                      </Button>
                     </div>
-                  ))
-                )}
-                {aiFeedback && <AIFeedbackPanel feedback={aiFeedback} />}
-              </TabsContent>
-            </Tabs>
-          </div>
+                  </div>
 
-          {/* Right Panel - Code Editor */}
-          <div className="flex flex-col gap-4">
-            <div className="flex items-center justify-between">
-              <Select value={language} onValueChange={(v: any) => handleLanguageChange(v)}>
-                <SelectTrigger className="w-[140px]">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="javascript">JavaScript</SelectItem>
-                  <SelectItem value="python">Python</SelectItem>
-                  <SelectItem value="cpp">C++</SelectItem>
-                  <SelectItem value="java">Java</SelectItem>
-                </SelectContent>
-              </Select>
-              <div className="flex gap-2">
-                <Button variant="outline" onClick={runCode} disabled={isRunning}>
-                  <Play className="w-4 h-4 mr-2" /> Run
-                </Button>
-                <Button variant="gaming" onClick={submitCode} disabled={isRunning}>
-                  <Send className="w-4 h-4 mr-2" /> Submit
-                </Button>
-              </div>
-            </div>
+                  <div className="flex-1 relative overflow-hidden">
+                    <CodeEditor code={currentCode} onChange={setCurrentCode} language={currentLanguage === 'cpp' ? 'cpp' : currentLanguage === 'java' ? 'java' : currentLanguage === 'python' ? 'python' : 'javascript'} />
+                  </div>
+                </div>
+              </ResizablePanel>
 
-            <div className="flex-1 min-h-[400px]">
-              <CodeEditor code={code} onChange={setCode} language={language === 'cpp' ? 'cpp' : language === 'java' ? 'java' : language === 'python' ? 'python' : 'javascript'} />
-            </div>
-          </div>
-        </div>
+              {consoleExpanded && (
+                <>
+                  <ResizableHandle withHandle />
+                  <ResizablePanel defaultSize={40} minSize={5}>
+                    <div className="h-full bg-card flex flex-col overflow-hidden">
+                      <div className="flex items-center justify-between px-4 h-10 border-b border-border shrink-0 bg-muted/40">
+                         <div className="flex items-center gap-2">
+                           <Terminal className="w-4 h-4 text-muted-foreground" />
+                           <span className="text-xs font-bold text-foreground">CONSOLE</span>
+                         </div>
+                         <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setConsoleExpanded(false)}>
+                           <ChevronDown className="w-4 h-4" />
+                         </Button>
+                      </div>
+                      <div className="flex-1 relative">
+                        <TestCasePanel
+                          testCases={localTestCases}
+                          results={testResults}
+                          isRunning={isRunning || isSubmitting}
+                          activeTestIndex={activeTestIndex}
+                          onSelectTest={setActiveTestIndex}
+                          onInputChange={handleTestCaseChange}
+                          activeTab={consoleTab}
+                          onTabChange={setConsoleTab}
+                        />
+                      </div>
+                    </div>
+                  </ResizablePanel>
+                </>
+              )}
+
+              {!consoleExpanded && (
+                <div className="absolute bottom-4 right-4 z-50">
+                  <Button variant="outline" size="sm" className="gap-2 bg-card shadow-lg" onClick={() => setConsoleExpanded(true)}>
+                    <Terminal className="w-4 h-4" /> Console <ChevronUp className="w-4 h-4" />
+                  </Button>
+                </div>
+              )}
+            </ResizablePanelGroup>
+          </ResizablePanel>
+        </ResizablePanelGroup>
       </main>
 
       <ShareResultModal 
         isOpen={showShare} 
         onClose={() => setShowShare(false)} 
-        data={{ type: 'problem', title: problem.title, xp: problem.xpReward, bp: problem.bpReward, streak: 12 }} 
+        data={{ type: 'problem', title: problem.title, xp: problem.xpReward, bp: problem.bpReward, streak: 1 }} 
       />
     </div>
   );
 }
+

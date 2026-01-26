@@ -209,7 +209,8 @@ export default function CodingProblemPage() {
     
     try {
       const response = await api.post(`/coding/problems/${id}/submit`, {
-        code: currentCode
+        code: currentCode,
+        language: currentLanguage
       });
       
       const { success, status, xpEarned, isFirstSolve, testResults: serverResults } = response.data;
