@@ -355,7 +355,9 @@ const forgotPassword = catchAsync(async (req, res) => {
       user.resetPasswordExpire = undefined;
       await user.save({ validateBeforeSave: false });
       
-      return res.status(500).json({ success: false, message: 'Email Error: ' + err.message, stack: err.stack });
+      // Sentinel 🛡️ Fix: Prevent stack trace leakage
+      console.error('Email Error:', err);
+      return res.status(500).json({ success: false, message: 'Email could not be sent' });
   }
 });
 
