@@ -12,12 +12,13 @@ const getProblems = catchAsync(async (req, res) => {
   
   // Get user to check which problems they've solved
   const user = await User.findById(userId).select('dsaSolved');
-  const solvedProblemIds = user.dsaSolved.map(s => s.problemId.toString());
+  // Optimization: Use Set for O(1) lookup instead of Array.includes which is O(N)
+  const solvedProblemIds = new Set(user.dsaSolved.map(s => s.problemId.toString()));
   
   // Add isSolved flag to each problem
   const problemsWithStatus = problems.map(problem => ({
     ...problem,
-    isSolved: solvedProblemIds.includes(problem._id.toString()),
+    isSolved: solvedProblemIds.has(problem._id.toString()),
     solvedBy: problem.solvedBy.length, // Convert array to count
     participants: problem.submissions || 0
   }));
