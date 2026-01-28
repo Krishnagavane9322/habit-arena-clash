@@ -11,6 +11,8 @@ import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import Confetti from '@/components/effects/Confetti';
 import { useQueryClient } from '@tanstack/react-query';
+import api from '@/lib/api';
+import { useAuthStore } from '@/stores/authStore';
 
 interface IDEModalProps {
   question: any | null; // Real API problem data
@@ -172,16 +174,23 @@ var ${functionName} = function(head) {
 
   // Initialize code with starter template
   React.useEffect(() => {
-    if (!code) {
-      setCode(question?.starterCode || getStarterCode(language, question?.functionName));
+    if (!code && question) {
+      const template = typeof question.starterCode === 'object' 
+        ? (question.starterCode[language] || question.starterCode['javascript'])
+        : (question.starterCode || getStarterCode(language, question.functionName));
+      setCode(template);
     }
-  }, []);
+  }, [question, language, code]);
 
   // Update code when language changes
   const handleLanguageChange = (newLang: typeof language) => {
     setLanguage(newLang);
     // Update code to the new language's starter template
-    setCode(getStarterCode(newLang, question?.functionName));
+    const template = typeof question.starterCode === 'object'
+      ? (question.starterCode[newLang] || question.starterCode['javascript'] || getStarterCode(newLang, question.functionName))
+      : getStarterCode(newLang, question.functionName);
+    
+    setCode(template);
     // Clear test results when switching languages
     setTestResults([]);
     setConsoleOutputs([]);
@@ -236,7 +245,11 @@ var ${functionName} = function(head) {
     addConsoleOutput('info', 'ℹ️ Running code against visible test cases...');
     
     // Simple validation - check if code has been modified
-    if (code.trim() === question?.starterCode?.trim() || code.trim().length < 20) {
+    const currentStarterCode = typeof question?.starterCode === 'object' 
+      ? question.starterCode[language] 
+      : question?.starterCode;
+
+    if (code.trim() === currentStarterCode?.trim() || code.trim().length < 20) {
       addConsoleOutput('error', '\n❌ Please write your solution first!');
       addConsoleOutput('info', 'The starter code needs to be completed.');
       setIsRunning(false);
@@ -244,9 +257,6 @@ var ${functionName} = function(head) {
     }
     
     try {
-      // Import API
-      const api = (await import('@/lib/api')).default;
-      
       addConsoleOutput('info', 'Executing code on server...');
       
       const response = await api.post(`/dsa/problems/${(question as any)._id || (question as any).id}/run`, {
@@ -327,7 +337,11 @@ var ${functionName} = function(head) {
     addConsoleOutput('info', '📤 Submitting solution...');
     
     // Validate code is not empty or just starter code
-    if (code.trim() === question?.starterCode?.trim() || code.trim().length < 20) {
+    const currentStarterCode = typeof question?.starterCode === 'object' 
+      ? question.starterCode[language] 
+      : question?.starterCode;
+
+    if (code.trim() === currentStarterCode?.trim() || code.trim().length < 20) {
       addConsoleOutput('error', '\n❌ Please write your solution first!');
       setIsSubmitting(false);
       toast.error('Please write your solution before submitting');
@@ -335,9 +349,6 @@ var ${functionName} = function(head) {
     }
     
     try {
-      // Import API and auth store
-      const api = (await import('@/lib/api')).default;
-      const { useAuthStore } = await import('@/stores/authStore');
       const { checkAuth } = useAuthStore.getState();
       
       addConsoleOutput('info', 'Running all test cases (including hidden)...');

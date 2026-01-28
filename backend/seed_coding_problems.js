@@ -972,9 +972,28 @@ async function seedCodingProblems() {
     await Problem.deleteMany({ language: { $ne: 'dsa' } });
     console.log('Cleared existing coding problems');
 
-    // Insert new problems
-    const inserted = await Problem.insertMany(codingProblems);
-    console.log(`Inserted ${inserted.length} coding problems`);
+    // Insert new problems one by one to find the culprit
+    let count = 0;
+    for (const problem of codingProblems) {
+      // Append language to title to ensure uniqueness against DSA problems
+      const langSuffix = problem.language.charAt(0).toUpperCase() + problem.language.slice(1);
+      problem.title = `${problem.title} (${langSuffix})`;
+      
+      try {
+        await Problem.create(problem);
+        count++;
+      } catch (err) {
+        console.error(`FAILED to insert problem: "${problem.title}"`);
+        console.error(err.message);
+        if (err.errors) {
+          Object.keys(err.errors).forEach(key => {
+            console.error(`  - ${key}: ${err.errors[key].message}`);
+          });
+        }
+        process.exit(1);
+      }
+    }
+    console.log(`Successfully inserted ${count} coding problems`);
 
     // Show count by language
     const counts = await Problem.aggregate([
@@ -986,7 +1005,14 @@ async function seedCodingProblems() {
 
     process.exit(0);
   } catch (error) {
-    console.error('Error seeding problems:', error);
+    if (error.name === 'ValidationError') {
+      console.error('Validation Error Details:');
+      Object.keys(error.errors).forEach(key => {
+        console.error(`  ${key}: ${error.errors[key].message}`);
+      });
+    } else {
+      console.error('Error seeding problems:', error);
+    }
     process.exit(1);
   }
 }

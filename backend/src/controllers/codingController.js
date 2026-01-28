@@ -17,15 +17,69 @@ const applyDoubleXP = (user, baseXP) => {
   return doubleXPActive ? baseXP * 2 : baseXP;
 };
 
+// Get all unique languages with problem counts and difficulty breakdown
+const getLanguages = catchAsync(async (req, res) => {
+  const languages = await Problem.aggregate([
+    { $match: { language: { $ne: 'dsa' } } },
+    {
+      $group: {
+        _id: '$language',
+        problemCount: { $sum: 1 },
+        easyCount: {
+          $sum: { $cond: [{ $eq: ['$difficulty', 'easy'] }, 1, 0] }
+        },
+        mediumCount: {
+          $sum: { $cond: [{ $eq: ['$difficulty', 'medium'] }, 1, 0] }
+        },
+        hardCount: {
+          $sum: { $cond: [{ $eq: ['$difficulty', 'hard'] }, 1, 0] }
+        }
+      }
+    },
+    {
+      $project: {
+        id: '$_id',
+        _id: 0,
+        problemCount: 1,
+        easyCount: 1,
+        mediumCount: 1,
+        hardCount: 1
+      }
+    }
+  ]);
+
+  res.json({
+    success: true,
+    languages
+  });
+});
+
 // Get problems by language
 const getProblems = catchAsync(async (req, res) => {
   const { language, difficulty, topic, search } = req.query;
   const userId = req.user.id;
   
-  const filter = { language: language || 'javascript' }; // Default to JavaScript
+  const filter = {};
+  if (language) filter.language = language;
+  else filter.language = { $ne: 'dsa' }; // Exclude DSA problems if no language specified
+  
   if (difficulty && difficulty !== 'all') filter.difficulty = difficulty.toLowerCase();
-  if (topic && topic !== 'All Topics') filter.category = topic;
-  if (search) filter.title = { $regex: search, $options: 'i' };
+  
+  // Topic can be category (backend model uses category)
+  if (topic && topic !== 'All Topics') {
+    filter.$or = [
+      { category: topic },
+      { topic: topic },
+      { tags: topic }
+    ];
+  }
+  
+  if (search) {
+    filter.$or = [
+      { title: { $regex: search, $options: 'i' } },
+      { description: { $regex: search, $options: 'i' } }
+    ];
+  }
   
   // Fetch problems
   const problems = await Problem.find(filter)
@@ -37,11 +91,12 @@ const getProblems = catchAsync(async (req, res) => {
   const user = await User.findById(userId).select('dsaSolved');
   const solvedProblemIds = user.dsaSolved.map(s => s.problemId.toString());
   
-  // Add isSolved flag
+  // Add status details
   const problemsWithStatus = problems.map(problem => ({
     ...problem,
+    id: problem._id,
     isSolved: solvedProblemIds.includes(problem._id.toString()),
-    solvedBy: problem.solvedBy.length,
+    solvedBy: problem.solvedBy?.length || 0,
     participants: problem.submissions || 0
   }));
   
@@ -87,23 +142,32 @@ const runCode = catchAsync(async (req, res) => {
     testCasesToRun = problem.testCases.filter(t => !t.isHidden).slice(0, 3);
   }
   
+  console.log(`🚀 [CODING] runCode hit for problem ${problemId}, lang: ${language}`);
   try {
     // Try JDoodle first, then fallback to local runner if limits hit or in development for JS/Python
     let result;
     const isLocalSupported = ['javascript', 'python'].includes(language);
     
     try {
-      console.log(`🚀 Running ${testCasesToRun.length} test cases via JDoodle for problem ${problemId} (${language})`);
+      console.log(`🚀 [CODING] Calling JDoodle runTestCases...`);
       result = await jdoodleService.runTestCases(language, code, testCasesToRun, functionName);
+      console.log(`✅ [CODING] JDoodle runTestCases complete`);
       
       // If result contains limit reached error, trigger local fallback
       if (result.testResults.some(r => r.error && r.error.includes('Daily limit reached'))) {
         throw new Error('JDoodle limit reached');
       }
     } catch (jdError) {
+      console.log(`⚠️ [CODING] JDoodle failed: ${jdError.message}`);
       if (isLocalSupported) {
-        console.log(`⚠️ JDoodle failed/limited. Falling back to Local Runner...`);
-        result = await localRunnerService.runTestCases(language, code, testCasesToRun, functionName);
+        console.log(`⚠️ [CODING] Falling back to Local Runner...`);
+        try {
+          result = await localRunnerService.runTestCases(language, code, testCasesToRun, functionName);
+          console.log(`✅ [CODING] Local Runner complete`);
+        } catch (localError) {
+          console.log(`❌ [CODING] Local Runner also failed: ${localError.message}`);
+          throw jdError;
+        }
       } else {
         throw jdError;
       }
@@ -322,6 +386,7 @@ const getSubmission = catchAsync(async (req, res) => {
 });
 
 module.exports = {
+  getLanguages,
   getProblems,
   getProblem,
   runCode,

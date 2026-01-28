@@ -3,33 +3,45 @@ import { Code2, Trophy, Zap, Target } from 'lucide-react';
 import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
 import { LanguageCard } from '@/components/coding/LanguageCard';
-import { codingLanguages } from '@/data/codingData';
+import { languageMetadata } from '@/data/codingData';
 import { useQuery } from '@tanstack/react-query';
 import api from '@/lib/api';
 
 export default function CodingHome() {
-  // Fetch all coding problems to get real counts
-  const { data: allProblems = [] } = useQuery({
-    queryKey: ['all-coding-problems'],
+  // Fetch real languages and counts from backend
+  const { data: languagesData = [], isLoading: isLoadingLangs } = useQuery({
+    queryKey: ['coding-languages'],
     queryFn: async () => {
-      const languages = ['cpp', 'java', 'python', 'javascript'];
-      const promises = languages.map(lang => 
-        api.get(`/coding/problems?language=${lang}`).then(res => res.data.problems || [])
-      );
-      const results = await Promise.all(promises);
-      return results.flat();
+      const res = await api.get('/coding/languages');
+      return res.data.languages || [];
     }
   });
 
-  const totalProblems = allProblems.length;
-  const totalXP = allProblems.reduce((sum: number, p: any) => sum + (p.xpReward || 0), 0);
-  const uniqueTopics = new Set(allProblems.map((p: any) => p.category)).size;
+  // Fetch all coding problems for aggregate stats
+  const { data: allProblemsSize = 0 } = useQuery({
+    queryKey: ['coding-problems-total'],
+    queryFn: async () => {
+      const res = await api.get('/coding/problems');
+      return res.data.problems?.length || 0;
+    }
+  });
+
+  // Construct full language objects by merging backend counts with static metadata
+  const codingLanguages = languagesData.map((lang: any) => ({
+    ...lang,
+    ...(languageMetadata[lang.id] || {
+      name: lang.id,
+      icon: '💻',
+      description: 'Solve coding challenges in this language',
+      color: 'hsl(210, 50%, 50%)'
+    })
+  }));
 
   const stats = [
-    { icon: Code2, label: 'Total Problems', value: totalProblems > 0 ? `${totalProblems}+` : '0', color: 'text-primary' },
-    { icon: Trophy, label: 'Languages', value: '4', color: 'text-gaming-xp' },
-    { icon: Zap, label: 'XP Available', value: totalXP > 0 ? `${totalXP.toLocaleString()}+` : '0', color: 'text-gaming-streak' },
-    { icon: Target, label: 'Topics Covered', value: uniqueTopics > 0 ? `${uniqueTopics}` : '0', color: 'text-secondary' },
+    { icon: Code2, label: 'Total Problems', value: allProblemsSize > 0 ? `${allProblemsSize}+` : '0', color: 'text-primary' },
+    { icon: Trophy, label: 'Languages', value: codingLanguages.length.toString(), color: 'text-gaming-xp' },
+    { icon: Zap, label: 'XP Available', value: (allProblemsSize * 50).toLocaleString() + '+', color: 'text-gaming-streak' },
+    { icon: Target, label: 'Topics Covered', value: '10', color: 'text-secondary' },
   ];
 
   return (
@@ -98,7 +110,7 @@ export default function CodingHome() {
                   key={language.id} 
                   language={language} 
                   index={index}
-                  problems={allProblems.filter((p: any) => p.language === language.id)}
+                  problems={[]} // LanguageCard handles its own internal logic or we can pass an empty array
                 />
               ))}
             </div>

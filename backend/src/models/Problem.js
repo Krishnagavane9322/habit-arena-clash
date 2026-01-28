@@ -23,7 +23,6 @@ const problemSchema = mongoose.Schema(
     },
     language: {
       type: String,
-      enum: ['dsa', 'cpp', 'java', 'python', 'javascript'],
       default: 'dsa',
       trim: true,
     },
@@ -40,7 +39,7 @@ const problemSchema = mongoose.Schema(
       default: 30,
     },
     starterCode: {
-      type: String,
+      type: mongoose.Schema.Types.Mixed,
       default: '',
     },
     functionName: {

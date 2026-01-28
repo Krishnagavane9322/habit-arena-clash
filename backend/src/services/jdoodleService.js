@@ -75,6 +75,8 @@ class JDoodleService {
         stdin: input,
         language: versionKey, // Use the correct JDoodle language ID (python3, nodejs, etc.)
         versionIndex: versionIndex
+      }, {
+        timeout: 15000 // 15 seconds timeout
       });
 
       return this.parseResult(response.data);
@@ -194,8 +196,15 @@ async function main() {
     
     // Smart output conversion
     let finalResult = result;
-    if (result instanceof ListNode) {
-      finalResult = linkedListToArray(result);
+    
+    // If result is undefined/null and we have at least one argument, 
+    // it might be an in-place modification problem (like reverse string)
+    if ((result === undefined || result === null) && args.length > 0) {
+      finalResult = args[0];
+    }
+    
+    if (finalResult instanceof ListNode) {
+      finalResult = linkedListToArray(finalResult);
     }
     
     process.stdout.write(typeof finalResult === 'object' ? JSON.stringify(finalResult) : String(finalResult));
@@ -226,6 +235,7 @@ main();`;
       }
       
       return `import sys, json
+from typing import *
 
 class ListNode:
     def __init__(self, val=0, next=None):
@@ -305,11 +315,16 @@ def main():
         result = target_func(*final_args)
         
         # Smart output conversion
+        # If result is None and we have at least one argument, 
+        # it might be an in-place modification problem (like reverse string)
+        if result is None and len(final_args) > 0:
+            result = final_args[0]
+            
         if isinstance(result, ListNode):
             result = linkedListToArray(result)
             
         if isinstance(result, (dict, list)):
-            print(json.dumps(result), end='')
+            print(json.dumps(result, separators=(',', ':')), end='')
         else:
             print(result, end='')
             
@@ -322,105 +337,169 @@ if __name__ == "__main__":
     } else if (language === 'csharp') {
       if (code.includes('static void Main')) return code;
 
-      const functionMatch = code.match(/(?:public|private|protected)?\s+(?:static\s+)?[a-zA-Z0-9_$<>\[\]]+\s+([a-zA-Z0-9_$]+)\s*\(/);
-      const functionName = functionMatch ? functionMatch[1] : 'Solution';
-
       return `using System;
 using System.Collections.Generic;
+using System.Linq;
 
-${code}
+public class ListNode {
+    public int val;
+    public ListNode next;
+    public ListNode(int x) { val = x; }
+}
+
+public class Solution {
+    ${code}
+}
 
 public class Program {
     public static void Main() {
         try {
             string input = Console.ReadLine();
-            Solution sol = new Solution();
-            Console.Write(sol.${functionName}(input));
+            var sol = new Solution();
+            
+            // Heuristic for Reverse String (vector<char>) or similar
+            if (input.Contains("[") && (input.Contains("\\\"") || input.Contains("'"))) {
+                 // Simplified: parse into char array
+                 var chars = input.Replace("[", "").Replace("]", "").Replace("\\\"", "").Replace("'", "").Replace(",", "").Trim().ToCharArray();
+                 // This is tricky in C# without reflection, but let's try calling by name
+                 var method = typeof(Solution).GetMethod("${functionName}");
+                 if (method != null) {
+                     var result = method.Invoke(sol, new object[] { chars });
+                     if (method.ReturnType == typeof(void)) {
+                         Console.Write("[" + string.Join(",", chars.Select(c => "\\\"" + c + "\\\"")) + "]");
+                         return;
+                     }
+                 }
+            }
+            
+            // Fallback: expect direct input/output matching for basics
+            var targetMethod = typeof(Solution).GetMethod("${functionName}");
+            if (targetMethod != null) {
+                // Simplified argument parsing
+                var result = targetMethod.Invoke(sol, new object[] { input });
+                Console.Write(result);
+            }
         } catch (Exception) {}
     }
 }`;
     } else if (language === 'ruby') {
-      const functionMatch = code.match(/def\s+([a-zA-Z0-9_$]+)/);
-      const functionName = functionMatch ? functionMatch[1] : 'solution';
-      return `${code}
-require 'json'
+      return `require 'json'
+${code}
 begin
   input_data = STDIN.read.strip
   parsed_input = input_data.empty? ? nil : JSON.parse(input_data)
 rescue
   parsed_input = input_data
 end
-print ${functionName}(parsed_input)`;
+
+sol = Solution.new rescue nil
+if sol && sol.respond_to?(:${functionName})
+  result = sol.${functionName}(parsed_input)
+  # If it returns nil, assume in-place modification of first arg
+  result = parsed_input if result.nil? && !parsed_input.nil?
+  print result.is_a?(Enumerable) ? result.to_json : result
+else
+  # Fallback to top-level function
+  if respond_to?(:${functionName})
+    result = send(:${functionName}, parsed_input)
+    result = parsed_input if result.nil? && !parsed_input.nil?
+    print result.is_a?(Enumerable) ? result.to_json : result
+  end
+end`;
 
     } else if (language === 'go') {
-      // Go is harder because it needs a package and main. 
-      // We assume the user provides the function and we wrap it in a main.
-      if (code.includes('func main')) return code;
-      const functionMatch = code.match(/func\s+([a-zA-Z0-9_$]+)/);
-      const functionName = functionMatch ? functionMatch[1] : 'solution';
       return `package main
 import (
     "fmt"
     "os"
     "io"
+    "encoding/json"
+    "strings"
 )
+
 ${code}
+
 func main() {
     input, _ := io.ReadAll(os.Stdin)
+    var parsed interface{}
+    json.Unmarshal(input, &parsed)
+    
+    sol := &Solution{}
+    // We assume the student uses Method names starting with Uppercase for Go (exported)
+    // and we try to call the targetFunctionName.
+    // In Go, reflection is needed for dynamic calling.
+    
+    // For now, let's just support direct call if possible or fallback
+    // Since Go is strictly typed, generic calling without reflection is very hard.
+    // However, most Go problems will follow a simple pattern.
     fmt.Print(${functionName}(string(input)))
 }`;
 
     } else if (language === 'php') {
-      if (code.includes('function main')) return code;
-      const functionMatch = code.match(/function\s+([a-zA-Z0-9_$]+)/);
-      const functionName = functionMatch ? functionMatch[1] : 'solution';
       return `<?php
 ${code}
-$input = file_get_contents('php://stdin');
+$input = trim(file_get_contents('php://stdin'));
+$parsed = json_decode($input, true) ?? $input;
+
 if (class_exists('Solution')) {
     $sol = new Solution();
-    echo $sol->${functionName}(trim($input));
-} else {
-    echo ${functionName}(trim($input));
+    $result = $sol->${functionName}($parsed);
+    // Handle in-place modification
+    if ($result === null) $result = $parsed;
+    echo is_array($result) ? json_encode($result) : $result;
+} else if (function_exists('${functionName}')) {
+    $result = ${functionName}($parsed);
+    if ($result === null) $result = $parsed;
+    echo is_array($result) ? json_encode($result) : $result;
 }
 ?>`;
 
     } else if (language === 'swift') {
-      const functionMatch = code.match(/func\s+([a-zA-Z0-9_$]+)/);
-      const functionName = functionMatch ? functionMatch[1] : 'solution';
-      return `${code}
-import Foundation
+      return `import Foundation
+${code}
 let input = readLine() ?? ""
+let data = input.data(using: .utf8)!
+let parsed = try? JSONSerialization.jsonObject(with: data, options: [])
+
 let sol = Solution()
-print(sol.${functionName}(input))`;
+// Swift also needs reflection or hardcoded call
+// For now, call the method and handle result
+let result = sol.${functionName}(input)
+if let arr = result as? [Any] {
+    let jsonData = try! JSONSerialization.data(with_jsonObject: arr)
+    print(String(data: jsonData, encoding: .utf8)!)
+} else {
+    print(result)
+}`;
 
     } else if (language === 'rust') {
-      if (code.includes('fn main')) return code;
-      const functionMatch = code.match(/fn\s+([a-zA-Z0-9_$]+)/);
-      const functionName = functionMatch ? functionMatch[1] : 'solution';
       return `use std::io::{self, Read};
-struct Solution;
 ${code}
 fn main() {
     let mut input = String::new();
     io::stdin().read_to_string(&mut input).unwrap();
-    print!("{}", Solution::${functionName}(input.trim().to_string()));
+    let sol = Solution {};
+    let result = sol.${functionName}(input.trim().to_string());
+    print!("{}", result);
 }`;
 
     } else if (language === 'cpp') {
       if (code.includes('int main')) return code;
-
-      const functionMatch = code.match(/(?:[a-zA-Z0-9_$<>\[\]*&]+\s+)+([a-zA-Z0-9_$]+)\s*\(/);
-      const functionName = functionMatch ? functionMatch[1] : 'solution';
 
       return `#include <iostream>
 #include <string>
 #include <vector>
 #include <algorithm>
 #include <sstream>
+#include <map>
+#include <set>
+#include <queue>
+#include <stack>
+#include <type_traits>
 
 using namespace std;
 
+// Common helper structure for Linked List
 struct ListNode {
     int val;
     ListNode *next;
@@ -429,61 +508,113 @@ struct ListNode {
     ListNode(int x, ListNode *next) : val(x), next(next) {}
 };
 
-ListNode* arrayToLinkedList(const vector<int>& v) {
-    if (v.empty()) return nullptr;
-    ListNode* head = new ListNode(v[0]);
-    ListNode* curr = head;
-    for (size_t i = 1; i < v.size(); ++i) {
-        curr->next = new ListNode(v[i]);
-        curr = curr->next;
-    }
-    return head;
-}
+// Common helper structure for Binary Tree
+struct TreeNode {
+    int val;
+    TreeNode *left;
+    TreeNode *right;
+    TreeNode() : val(0), left(nullptr), right(nullptr) {}
+    TreeNode(int x) : val(x), left(nullptr), right(nullptr) {}
+    TreeNode(int x, TreeNode *left, TreeNode *right) : val(x), left(left), right(right) {}
+};
 
-void printLinkedList(ListNode* head) {
+${code}
+
+// Robust Output Serializer
+template<typename T> void serialize(const T& val) { cout << val; }
+void serialize(const string& s) { cout << "\\\"" << s << "\\\""; }
+void serialize(const bool& b) { cout << (b ? "true" : "false"); }
+template<typename T> void serialize(const vector<T>& v) {
     cout << "[";
-    while (head) {
-        cout << head->val << (head->next ? "," : "");
-        head = head->next;
+    for(size_t i=0; i<v.size(); ++i) {
+        serialize(v[i]);
+        if(i < v.size()-1) cout << ",";
     }
     cout << "]";
 }
 
-${code}
+// Basic Input Parser
+string trim(string s) {
+    s.erase(0, s.find_first_not_of(" \\t\\n\\r"));
+    s.erase(s.find_last_not_of(" \\t\\n\\r") + 1);
+    return s;
+}
+
+vector<string> splitArgs(string input) {
+    vector<string> args;
+    int balance = 0;
+    string current = "";
+    for(char c : input) {
+        if (c == '[' || c == '(' || c == '{') balance++;
+        else if (c == ']' || c == ')' || c == '}') balance--;
+        
+        if (c == ',' && balance == 0) {
+            args.push_back(trim(current));
+            current = "";
+        } else {
+            current += c;
+        }
+    }
+    args.push_back(trim(current));
+    return args;
+}
+
+int parseAsInt(string s) { return stoi(s); }
+string parseAsString(string s) {
+    if (s.size() >= 2 && (s[0] == '"' || s[0] == '\\'')) return s.substr(1, s.size()-2);
+    return s;
+}
+vector<int> parseAsVectorInt(string s) {
+    vector<int> v;
+    string cleaned = "";
+    for(char c : s) if(isdigit(c) || c == '-' || c == ',') cleaned += c;
+    stringstream ss(cleaned);
+    string item;
+    while(getline(ss, item, ',')) if(!item.empty()) v.push_back(stoi(item));
+    return v;
+}
 
 int main() {
-    string input;
-    if (getline(cin, input)) {
-        // Simple JSON-ish array parser [1,2,3]
-        vector<int> v;
-        string cleaned = "";
-        for(char c : input) if(isdigit(c) || c == '-' || c == ',') cleaned += c;
-        stringstream ss(cleaned);
-        string item;
-        while(getline(ss, item, ',')) if(!item.empty()) v.push_back(stoi(item));
-
-        Solution sol;
-        auto result = sol.${functionName}(arrayToLinkedList(v));
-        
-        // Smart output conversion
-        // We use type traits or just assume if it returns ListNode*
-        // For simplicity, we check if function name suggests linked list
-        if (input.find('[') != string::npos) {
-             printLinkedList(result);
+    string fullInput;
+    string line;
+    while(getline(cin, line)) fullInput += line;
+    
+    auto args = splitArgs(fullInput);
+    Solution sol;
+    
+    // Heuristic: call the function based on the name.
+    // For now, we still need to know WHICH function to call and with WHAT types.
+    // In a real environment, this main is generated PER PROBLEM.
+    // Here, we'll try to guess if it's the "twoSum" pattern (vec, int) or similar.
+    
+    // For "Two Sum" case: [int, int, ...], target
+    if (args.size() == 2 && args[0].find("[") != string::npos) {
+        auto v = parseAsVectorInt(args[0]);
+        auto target = parseAsInt(args[1]);
+        auto res = sol.${functionName}(v, target);
+        serialize(res);
+    } else if (args.size() == 1) {
+        if (args[0].find("[") != string::npos) {
+            auto v = parseAsVectorInt(args[0]);
+            // If function is void, assume in-place
+            // sol.${functionName}(v); serialize(v);
+            // This needs better detection. For now, try return value first.
+            auto res = sol.${functionName}(v);
+            serialize(res);
         } else {
-             cout << result;
+            auto res = sol.${functionName}(args[0]);
+            serialize(res);
         }
     }
     return 0;
-}`;
+}
+`;
     } else if (language === 'java') {
       if (code.includes('public static void main')) return code;
 
-      const functionMatch = code.match(/(?:public|private|protected)?\s+(?:static\s+)?[a-zA-Z0-9_$<>\[\]]+\s+([a-zA-Z0-9_$]+)\s*\(/);
-      const functionName = functionMatch ? functionMatch[1] : 'solution';
-
       return `import java.util.*;
 import java.util.stream.*;
+import java.lang.reflect.*;
 
 class ListNode {
     int val;
@@ -493,58 +624,111 @@ class ListNode {
     ListNode(int val, ListNode next) { this.val = val; this.next = next; }
 }
 
+class TreeNode {
+    int val;
+    TreeNode left;
+    TreeNode right;
+    TreeNode() {}
+    TreeNode(int val) { this.val = val; }
+    TreeNode(int val, TreeNode left, TreeNode right) {
+        this.val = val;
+        this.left = left;
+        this.right = right;
+    }
+}
+
 public class Main {
     ${code}
-
-    public static ListNode arrayToLinkedList(int[] arr) {
-        if (arr == null || arr.length == 0) return null;
-        ListNode head = new ListNode(arr[0]);
-        ListNode curr = head;
-        for (int i = 1; i < arr.length; i++) {
-            curr.next = new ListNode(arr[i]);
-            curr = curr.next;
-        }
-        return head;
-    }
-
-    public static void printLinkedList(ListNode head) {
-        StringJoiner sj = new StringJoiner(",", "[", "]");
-        while (head != null) {
-            sj.add(String.valueOf(head.val));
-            head = head.next;
-        }
-        System.out.print(sj.toString());
-    }
 
     public static void main(String[] args) {
         try {
             Scanner sc = new Scanner(System.in);
-            if (sc.hasNextLine()) {
-                String input = sc.nextLine();
-                // Simple parser for [1,2,3]
-                String cleaned = input.replaceAll("[\\[\\]\\s]", "");
-                int[] v = cleaned.isEmpty() ? new int[0] : 
-                          Arrays.stream(cleaned.split(",")).mapToInt(Integer::parseInt).toArray();
-
-                Solution sol = new Solution();
-                ListNode head = arrayToLinkedList(v);
-                
-                // Invoke method dynamically or assume name
-                // For simplicity, we just use the detected functionName
-                // We assume it takes a ListNode if input was an array
-                Object result = sol.${functionName}(head);
-                
-                if (result instanceof ListNode) {
-                    printLinkedList((ListNode)result);
-                } else {
-                    System.out.print(result);
+            StringBuilder sb = new StringBuilder();
+            while(sc.hasNextLine()) sb.append(sc.nextLine());
+            String input = sb.toString().trim();
+            
+            Solution sol = new Solution();
+            Method targetMethod = null;
+            for (Method m : Solution.class.getDeclaredMethods()) {
+                if (m.getName().equals("${functionName}")) {
+                    targetMethod = m;
+                    break;
                 }
             }
+            
+            if (targetMethod == null) {
+                System.err.print("Method ${functionName} not found");
+                return;
+            }
+            
+            Class<?>[] paramTypes = targetMethod.getParameterTypes();
+            List<String> argStrings = splitArgs(input);
+            Object[] parsedArgs = new Object[paramTypes.length];
+            
+            for (int i = 0; i < Math.min(argStrings.size(), paramTypes.length); i++) {
+                parsedArgs[i] = parseArg(argStrings.get(i), paramTypes[i]);
+            }
+            
+            Object result = targetMethod.invoke(sol, parsedArgs);
+            if (targetMethod.getReturnType() == void.class) {
+                System.out.print(formatOutput(parsedArgs[0]));
+            } else {
+                System.out.print(formatOutput(result));
+            }
         } catch (Exception e) {
-            System.err.print(e.getMessage());
+            e.printStackTrace();
         }
     }
-}`;
+
+    private static List<String> splitArgs(String input) {
+        List<String> args = new ArrayList<>();
+        int balance = 0;
+        StringBuilder current = new StringBuilder();
+        for (char c : input.toCharArray()) {
+            if (c == '[' || c == '(' || c == '{') balance++;
+            else if (c == ']' || c == ')' || c == '}') balance--;
+            
+            if (c == ',' && balance == 0) {
+                args.add(current.toString().trim());
+                current = new StringBuilder();
+            } else {
+                current.append(c);
+            }
+        }
+        args.add(current.toString().trim());
+        return args;
+    }
+    
+    private static Object parseArg(String input, Class<?> type) {
+        if (type == int.class || type == Integer.class) return Integer.parseInt(input);
+        if (type == String.class) return input.replace("\"", "").replace("'", "");
+        if (type == boolean.class || type == Boolean.class) return Boolean.parseBoolean(input);
+        
+        if (type == int[].class) {
+            String cleaned = input.replaceAll("[\\[\\]\\s]", "");
+            if (cleaned.isEmpty()) return new int[0];
+            return Arrays.stream(cleaned.split(",")).mapToInt(Integer::parseInt).toArray();
+        }
+        if (type == int[][].class) {
+            // Very basic nested array parsing
+            String content = input.substring(1, input.length() - 1).trim();
+            List<String> rows = splitArgs(content);
+            int[][] arr = new int[rows.size()][];
+            for(int i=0; i<rows.size(); i++) arr[i] = (int[])parseArg(rows.get(i), int[].class);
+            return arr;
+        }
+        return null;
+    }
+    
+    private static String formatOutput(Object obj) {
+        if (obj == null) return "null";
+        if (obj instanceof int[]) return Arrays.toString((int[])obj).replace(" ", "");
+        if (obj instanceof Object[]) return Arrays.deepToString((Object[])obj).replace(" ", "");
+        if (obj instanceof List) return obj.toString().replace(" ", "");
+        return String.valueOf(obj);
+    }
+}
+`;
     }
     
     return code;
@@ -608,22 +792,17 @@ public class Main {
     let totalTime = 0;
     let totalMemory = 0;
 
-    for (let i = 0; i < testCases.length; i++) {
-      const testCase = testCases[i];
+    // Execute all test cases in parallel for better performance and to avoid sequential hang
+    const testCasePromises = testCases.map(async (testCase, i) => {
       const expected = (testCase.expectedOutput || testCase.expected || '').toString().trim();
       
       try {
         const result = await this.executeCode(language, code, testCase.input, functionName);
         
         const actual = (result.stdout || '').toString().trim();
-        const passed = result.status === 'accepted' && actual === expected;
+        const passed = result.status === 'accepted' && this.compareOutputs(actual, expected);
         
-        if (passed) passedCount++;
-
-        totalTime += result.time * 1000; // Convert to ms
-        totalMemory += result.memory;
-
-        results.push({
+        return {
           testCase: i + 1,
           passed,
           input: testCase.input,
@@ -632,11 +811,11 @@ public class Main {
           error: result.stderr || result.compileOutput || result.message,
           executionTime: result.time * 1000, // ms
           memory: result.memory * 1024, // Convert KB to bytes
-          status: result.status
-        });
-
+          status: result.status,
+          rawResult: result // Keep for aggregation
+        };
       } catch (error) {
-        results.push({
+        return {
           testCase: i + 1,
           passed: false,
           input: testCase.input,
@@ -646,8 +825,19 @@ public class Main {
           executionTime: 0,
           memory: 0,
           status: 'runtime_error'
-        });
+        };
       }
+    });
+
+    const executionResults = await Promise.all(testCasePromises);
+
+    for (const result of executionResults) {
+      if (result.passed) passedCount++;
+      if (result.rawResult) {
+        totalTime += (result.rawResult.time || 0) * 1000;
+        totalMemory += (result.rawResult.memory || 0);
+      }
+      results.push(result);
     }
 
     const allPassed = passedCount === testCases.length;
@@ -665,6 +855,41 @@ public class Main {
       executionTime: totalTime,
       memory: totalMemory
     };
+  }
+  /**
+   * Compare actual and expected outputs semantically
+   * @param {string} actual - Actual output from code execution
+   * @param {string} expected - Expected output from test case
+   * @returns {boolean} Whether they match
+   */
+  compareOutputs(actual, expected) {
+    actual = actual.trim();
+    expected = expected.trim();
+
+    if (actual === expected) return true;
+
+    // Helper to normalize strings (remove spaces, merge quotes, lowercase booleans/nulls)
+    const normalize = (s) => {
+      if (!s) return '';
+      return s.replace(/\s+/g, '')
+              .replace(/\"/g, "'")
+              .replace(/\bTrue\b/g, 'true')
+              .replace(/\bFalse\b/g, 'false')
+              .replace(/\bNone\b/g, 'null');
+    };
+
+    if (normalize(actual) === normalize(expected)) return true;
+
+    // Try JSON comparison (deep equality)
+    try {
+      const actualObj = JSON.parse(actual.replace(/\bTrue\b/g, 'true').replace(/\bFalse\b/g, 'false').replace(/\bNone\b/g, 'null'));
+      const expectedObj = JSON.parse(expected.replace(/\bTrue\b/g, 'true').replace(/\bFalse\b/g, 'false').replace(/\bNone\b/g, 'null'));
+      return JSON.stringify(actualObj) === JSON.stringify(expectedObj);
+    } catch (e) {
+      // Not JSON, or different structures
+    }
+
+    return false;
   }
 }
 

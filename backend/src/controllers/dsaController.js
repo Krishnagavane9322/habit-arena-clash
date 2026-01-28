@@ -144,23 +144,32 @@ const runCode = catchAsync(async (req, res) => {
     testCasesToRun = problem.testCases.filter(t => !t.isHidden).slice(0, 3);
   }
   
+  console.log(`🚀 [DSA] runCode hit for problem ${problemId}, lang: ${language}`);
   try {
     // Try JDoodle first, then fallback to local runner if limits hit or in development for JS/Python
     let result;
     const isLocalSupported = ['javascript', 'python'].includes(language);
     
     try {
-      console.log(`🚀 Running ${testCasesToRun.length} test cases via JDoodle for problem ${problemId} (${language})`);
+      console.log(`🚀 [DSA] Calling JDoodle runTestCases...`);
       result = await jdoodleService.runTestCases(language, code, testCasesToRun, functionName);
+      console.log(`✅ [DSA] JDoodle runTestCases complete`);
       
       // If result contains limit reached error, trigger local fallback
       if (result.testResults.some(r => r.error && r.error.includes('Daily limit reached'))) {
         throw new Error('JDoodle limit reached');
       }
     } catch (jdError) {
+      console.log(`⚠️ [DSA] JDoodle failed: ${jdError.message}`);
       if (isLocalSupported) {
-        console.log(`⚠️ JDoodle failed/limited. Falling back to Local Runner...`);
-        result = await localRunnerService.runTestCases(language, code, testCasesToRun, functionName);
+        console.log(`⚠️ [DSA] Falling back to Local Runner...`);
+        try {
+          result = await localRunnerService.runTestCases(language, code, testCasesToRun, functionName);
+          console.log(`✅ [DSA] Local Runner complete`);
+        } catch (localError) {
+          console.log(`❌ [DSA] Local Runner also failed: ${localError.message}`);
+          throw jdError; // Throw the original JDoodle error if local also fails
+        }
       } else {
         throw jdError;
       }
@@ -224,7 +233,6 @@ const submitSolution = catchAsync(async (req, res) => {
     const isLocalSupported = ['javascript', 'python'].includes(language);
     
     try {
-      console.log(`🚀 Submitting solution via JDoodle for problem ${problemId} (${language})`);
       result = await jdoodleService.runTestCases(language, code, problem.testCases, functionName);
       
       // If result contains limit reached error, trigger local fallback
@@ -233,8 +241,11 @@ const submitSolution = catchAsync(async (req, res) => {
       }
     } catch (jdError) {
       if (isLocalSupported) {
-        console.log(`⚠️ JDoodle failed/limited on submission. Falling back to Local Runner...`);
-        result = await localRunnerService.runTestCases(language, code, problem.testCases, functionName);
+        try {
+          result = await localRunnerService.runTestCases(language, code, problem.testCases, functionName);
+        } catch (localError) {
+          throw jdError;
+        }
       } else {
         throw jdError;
       }

@@ -101,7 +101,7 @@ class LocalRunnerService {
       try {
         const result = await this.executeCode(language, code, testCase.input, functionName);
         const actual = (result.stdout || '').toString().trim();
-        const passed = result.status === 'accepted' && actual === expected;
+        const passed = result.status === 'accepted' && this.compareOutputs(actual, expected);
         
         if (passed) passedCount++;
         totalTime += result.time * 1000;
@@ -141,6 +141,36 @@ class LocalRunnerService {
       executionTime: totalTime,
       memory: 0
     };
+  }
+  /**
+   * Compare actual and expected outputs semantically
+   */
+  compareOutputs(actual, expected) {
+    actual = actual.trim();
+    expected = expected.trim();
+
+    if (actual === expected) return true;
+
+    // Helper to normalize strings
+    const normalize = (s) => {
+      if (!s) return '';
+      return s.replace(/\s+/g, '')
+              .replace(/\"/g, "'")
+              .replace(/\bTrue\b/g, 'true')
+              .replace(/\bFalse\b/g, 'false')
+              .replace(/\bNone\b/g, 'null');
+    };
+
+    if (normalize(actual) === normalize(expected)) return true;
+
+    // Try JSON comparison
+    try {
+      const actualObj = JSON.parse(actual.replace(/\bTrue\b/g, 'true').replace(/\bFalse\b/g, 'false').replace(/\bNone\b/g, 'null'));
+      const expectedObj = JSON.parse(expected.replace(/\bTrue\b/g, 'true').replace(/\bFalse\b/g, 'false').replace(/\bNone\b/g, 'null'));
+      return JSON.stringify(actualObj) === JSON.stringify(expectedObj);
+    } catch (e) {}
+
+    return false;
   }
 }
 

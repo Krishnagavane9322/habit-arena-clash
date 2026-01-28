@@ -8,7 +8,7 @@ import { ProblemListCard } from '@/components/coding/ProblemListCard';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { codingLanguages, topicFilters } from '@/data/codingData';
+import { languageMetadata, topicFilters } from '@/data/codingData';
 import { cn } from '@/lib/utils';
 import { useQuery } from '@tanstack/react-query';
 import api from '@/lib/api';
@@ -20,8 +20,18 @@ export default function CodingLanguageList() {
   const [selectedDifficulty, setSelectedDifficulty] = useState<string | null>(null);
   const [selectedTopic, setSelectedTopic] = useState<string | null>(null);
   const { user } = useAuthStore();
-
-  const languageInfo = codingLanguages.find(l => l.id === language);
+  const meta = languageMetadata[language || ''] || {};
+  
+  const languageInfo = useMemo(() => {
+    if (!language) return null;
+    return {
+      id: language,
+      name: meta.name || language,
+      icon: meta.icon || '💻',
+      color: meta.color || 'hsl(210, 50%, 50%)',
+      description: meta.description || ''
+    };
+  }, [language, meta]);
   
   // Fetch user's solved problems
   const { data: userData } = useQuery({

@@ -36,7 +36,9 @@ import {
 import { CodeEditor } from '@/components/ide/CodeEditor';
 import { TestCasePanel, TestResult } from '@/components/ide/TestCasePanel';
 import XPGainAnimation from '@/components/effects/XPGainAnimation';
-import { getProblemById, codingLanguages } from '@/data/codingData';
+import { ShareResultModal } from '@/components/arena/ShareResultModal';
+import Confetti from '@/components/effects/Confetti';
+import { languageMetadata } from '@/data/codingData';
 import { useCodingStore } from '@/stores/codingStore';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
@@ -45,9 +47,9 @@ import { useQueryClient, useQuery } from '@tanstack/react-query';
 import api from '@/lib/api';
 
 const difficultyConfig = {
-  Easy: { color: 'text-gaming-success', bg: 'bg-gaming-success/10', border: 'border-gaming-success/30' },
-  Medium: { color: 'text-gaming-xp', bg: 'bg-gaming-xp/10', border: 'border-gaming-xp/30' },
-  Hard: { color: 'text-gaming-hp', bg: 'bg-gaming-hp/10', border: 'border-gaming-hp/30' },
+  easy: { color: 'text-gaming-success', bg: 'bg-gaming-success/10', border: 'border-gaming-success/30' },
+  medium: { color: 'text-gaming-xp', bg: 'bg-gaming-xp/10', border: 'border-gaming-xp/30' },
+  hard: { color: 'text-gaming-hp', bg: 'bg-gaming-hp/10', border: 'border-gaming-hp/30' },
 };
 
 export default function CodingProblemPage() {
@@ -58,6 +60,8 @@ export default function CodingProblemPage() {
   const [consoleExpanded, setConsoleExpanded] = useState(true);
   const [consoleTab, setConsoleTab] = useState('testcase');
   const [localTestCases, setLocalTestCases] = useState<{ input: string, expected: string }[]>([]);
+  const [showConfetti, setShowConfetti] = useState(false);
+  const [showShare, setShowShare] = useState(false);
   
   const {
     currentLanguage,
@@ -145,9 +149,8 @@ export default function CodingProblemPage() {
   }
 
   // Get difficulty config
-  const rawDiff = problem?.difficulty || 'Easy';
-  const diff = (rawDiff.charAt(0).toUpperCase() + rawDiff.slice(1).toLowerCase()) as keyof typeof difficultyConfig;
-  const config = difficultyConfig[diff] || difficultyConfig.Easy;
+  const diff = (problem?.difficulty || 'easy').toLowerCase() as keyof typeof difficultyConfig;
+  const config = difficultyConfig[diff] || difficultyConfig.easy;
 
   const handleRun = async () => {
     setIsRunning(true);
@@ -218,8 +221,12 @@ export default function CodingProblemPage() {
       if (success && status === 'accepted') {
         setSubmissionStatus('success');
         setConsoleTab('result');
+        setShowConfetti(true);
         if (isFirstSolve) triggerXpGain(xpEarned);
         
+        // Show share modal after a delay
+        setTimeout(() => setShowShare(true), 1500);
+
         if (serverResults && serverResults.length > 0) {
           const formattedResults: TestResult[] = serverResults.map((r: any) => ({
             input: r.input,
@@ -291,6 +298,8 @@ export default function CodingProblemPage() {
   return (
     <div className="min-h-screen bg-background flex flex-col overflow-hidden">
       <Navbar />
+      
+      {showConfetti && <Confetti />}
       
       <XPGainAnimation 
         xp={xpGained} 
@@ -391,16 +400,9 @@ export default function CodingProblemPage() {
                 <div className="flex flex-col h-full bg-background">
                   {/* Editor Toolbar */}
                   <div className="flex items-center justify-between px-4 py-2 bg-muted/20 border-b border-border shrink-0">
-                    <Select value={currentLanguage} onValueChange={setCurrentLanguage}>
-                      <SelectTrigger className="h-8 w-32 text-xs bg-background">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {codingLanguages.map(l => (
-                          <SelectItem key={l.id} value={l.id}>{l.name}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <div className="flex items-center gap-2 px-3 py-1 bg-background border border-border rounded-md text-xs font-medium">
+                      {languageMetadata[currentLanguage]?.icon} {languageMetadata[currentLanguage]?.name || currentLanguage}
+                    </div>
 
                     <div className="flex items-center gap-2">
                       <Button size="sm" variant="outline" className="h-8 gap-1.5 text-xs" onClick={handleRun} disabled={isRunning || isSubmitting}>
@@ -475,6 +477,20 @@ export default function CodingProblemPage() {
           </ResizablePanel>
         </ResizablePanelGroup>
       </main>
+
+      {problem && (
+        <ShareResultModal 
+          isOpen={showShare} 
+          onClose={() => setShowShare(false)} 
+          data={{ 
+            type: 'problem', 
+            title: problem.title, 
+            xp: problem.xpReward, 
+            bp: 10,
+            streak: 1 
+          }} 
+        />
+      )}
     </div>
   );
 }

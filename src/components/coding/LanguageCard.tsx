@@ -14,13 +14,25 @@ interface LanguageCardProps {
 export function LanguageCard({ language, index, problems }: LanguageCardProps) {
   // Calculate real stats from passed problems
   const stats = useMemo(() => {
+    // Prefer pre-calculated counts if available (from dynamic backend data)
+    if (typeof language.easyCount !== 'undefined') {
+      return {
+        total: language.problemCount,
+        easy: language.easyCount,
+        medium: language.mediumCount,
+        hard: language.hardCount,
+      };
+    }
+    
+    // Fallback to client-side calculation if problems array is provided (legacy/mock)
+    const problemsList = problems || [];
     return {
-      total: problems.length,
-      easy: problems.filter(p => p.difficulty?.toLowerCase() === 'easy').length,
-      medium: problems.filter(p => p.difficulty?.toLowerCase() === 'medium').length,
-      hard: problems.filter(p => p.difficulty?.toLowerCase() === 'hard').length,
+      total: problemsList.length,
+      easy: problemsList.filter(p => p.difficulty?.toLowerCase() === 'easy').length,
+      medium: problemsList.filter(p => p.difficulty?.toLowerCase() === 'medium').length,
+      hard: problemsList.filter(p => p.difficulty?.toLowerCase() === 'hard').length,
     };
-  }, [problems]);
+  }, [language, problems]);
 
   return (
     <motion.div

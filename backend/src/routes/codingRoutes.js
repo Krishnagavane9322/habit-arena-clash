@@ -7,6 +7,7 @@ const { submissionLimiter } = require('../middleware/security');
 
 const router = express.Router();
 
+router.get('/languages', auth, codingController.getLanguages);
 router.get('/problems', auth, validate(codingValidation.getProblems), codingController.getProblems);
 router.get('/problems/:id', auth, codingController.getProblem);
 router.post('/problems/:id/run', auth, submissionLimiter, validate(codingValidation.runCode), codingController.runCode);
