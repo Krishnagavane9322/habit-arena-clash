@@ -14,9 +14,6 @@ const auth = async (req, res, next) => {
       throw new ApiError(401, 'Not authorized, no token');
     }
 
-    console.log('[Auth Middleware] Verifying token:', token.substring(0, 10) + '...');
-    console.log('[Auth Middleware] Using secret (first 4):', config.jwt.secret ? config.jwt.secret.substring(0, 4) : 'undefined');
-
     const decoded = jwt.verify(token, config.jwt.secret);
     console.log('[Auth Middleware] Token decoded successfully, user ID:', decoded.id);
     const user = await User.findById(decoded.id);
