@@ -87,7 +87,7 @@ export function Navbar() {
                       {user.username}
                     </span>
                   </Link>
-                  <Button variant="ghost" size="icon" onClick={handleLogout}>
+                  <Button variant="ghost" size="icon" onClick={handleLogout} aria-label="Logout">
                     <LogOut className="w-4 h-4" />
                   </Button>
                 </div>
@@ -108,6 +108,7 @@ export function Navbar() {
           <button 
             className="md:hidden p-2 text-foreground"
             onClick={() => setIsOpen(!isOpen)}
+            aria-label={isOpen ? "Close menu" : "Open menu"}
           >
             {isOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
           </button>
