@@ -124,6 +124,7 @@ export function BattleChat({ battleId, className }: BattleChatProps) {
             type="submit" 
             size="icon" 
             disabled={!newMessage.trim() || !isConnected}
+            aria-label="Send message"
           >
             <Send className="w-4 h-4" />
           </Button>
