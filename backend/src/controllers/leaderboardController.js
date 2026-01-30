@@ -56,12 +56,22 @@ const getGlobalLeaderboard = catchAsync(async (req, res) => {
 });
 
 const getDSALeaderboard = catchAsync(async (req, res) => {
+    // Try to get from cache first
+    const cached = await cacheService.getLeaderboard('dsa', 'all-time');
+    if (cached) {
+        return res.json(cached);
+    }
+
     // Sort by Number of DSA solved
     const users = await User.aggregate([
         { $project: { username: 1, xp: 1, dsaCount: { $size: "$dsaSolved" } } },
         { $sort: { dsaCount: -1 } },
         { $limit: 20 }
     ]);
+
+    // Cache the result
+    await cacheService.setLeaderboard('dsa', 'all-time', users);
+
     res.json(users);
 });
 
