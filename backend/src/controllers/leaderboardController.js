@@ -23,11 +23,25 @@ const getLeaderboard = catchAsync(async (req, res) => {
     }
     
     // Get users sorted by XP with optional date filter
-    const users = await User.find(dateFilter)
-        .sort({ xp: -1 })
-        .limit(100)
-        .select('username avatar xp level wins losses streak dsaSolved statistics')
-        .lean();
+    // Optimized: Use aggregation to avoid fetching large dsaSolved arrays
+    const users = await User.aggregate([
+        { $match: dateFilter },
+        { $sort: { xp: -1 } },
+        { $limit: 100 },
+        {
+            $project: {
+                username: 1,
+                avatar: 1,
+                xp: 1,
+                level: 1,
+                wins: 1,
+                losses: 1,
+                streak: 1,
+                statistics: 1,
+                problemsSolved: { $size: { $ifNull: ["$dsaSolved", []] } }
+            }
+        }
+    ]);
     
     // Format for leaderboard
     const leaderboard = users.map((user, index) => ({
@@ -38,7 +52,7 @@ const getLeaderboard = catchAsync(async (req, res) => {
         avatar: user.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${user.username}`,
         level: user.level || 1,
         totalXp: user.xp || 0,
-        problemsSolved: user.dsaSolved?.length || 0,
+        problemsSolved: user.problemsSolved || 0,
         battlesWon: user.wins || user.statistics?.battlesWon || 0,
         winStreak: user.streak?.longest || user.statistics?.bestStreak || 0,
         badges: [],
