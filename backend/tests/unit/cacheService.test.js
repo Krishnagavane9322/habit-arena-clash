@@ -1,8 +1,37 @@
 const cacheService = require('../../src/services/cacheService');
 
+// Mock redis config
+const mockRedisData = new Map();
+
+jest.mock('../../src/config/redis', () => ({
+  connect: jest.fn(),
+  getClient: jest.fn(() => ({
+    get: jest.fn(async (key) => mockRedisData.get(key)),
+    set: jest.fn(async (key, val) => { mockRedisData.set(key, val); return 'OK'; }),
+    setex: jest.fn(async (key, ttl, val) => { mockRedisData.set(key, val); return 'OK'; }),
+    del: jest.fn(async (...keys) => {
+        keys.forEach(k => mockRedisData.delete(k));
+        return keys.length;
+    }),
+    keys: jest.fn(async (pattern) => {
+        const regex = new RegExp('^' + pattern.replace('*', '.*') + '$');
+        const keys = [];
+        for (const k of mockRedisData.keys()) {
+            if (regex.test(k)) keys.push(k);
+        }
+        return keys;
+    }),
+    incr: jest.fn(async () => 1),
+    expire: jest.fn(),
+    ping: jest.fn(() => 'PONG')
+  })),
+}));
+
 describe('Cache Service', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     jest.clearAllMocks();
+    mockRedisData.clear();
+    await cacheService.initialize();
   });
   
   describe('get and set', () => {
