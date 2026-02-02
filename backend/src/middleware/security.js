@@ -94,8 +94,7 @@ const mongoSanitization = (req, res, next) => {
 
   if (req.body) req.body = sanitize(req.body);
   if (req.params) req.params = sanitize(req.params);
-  // Don't sanitize req.query as it's read-only in Express 5
-  // Instead, create a sanitized copy if needed
+  if (req.query) sanitize(req.query); // Sanitize in-place to support read-only req.query in Express 5
   
   next();
 };
