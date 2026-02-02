@@ -37,10 +37,22 @@ const getProblems = catchAsync(async (req, res) => {
     if (category && category !== 'All Topics') dbFilter.category = category;
     if (search) dbFilter.title = { $regex: search, $options: 'i' };
     
-    problems = await Problem.find(dbFilter)
-      .select('-solution')
-      .sort({ createdAt: -1 })
-      .lean();
+    // Optimized: Use aggregation to count solvedBy at DB level instead of fetching the array
+    // This reduces payload size significantly for popular problems
+    problems = await Problem.aggregate([
+      { $match: dbFilter },
+      { $sort: { createdAt: -1 } },
+      {
+        $addFields: {
+          solvedBy: { $size: { $ifNull: ["$solvedBy", []] } }
+        }
+      },
+      {
+        $project: {
+          solution: 0
+        }
+      }
+    ]);
     
     // Cache for 5 minutes
     await cacheService.setProblemList(filter, problems);
@@ -48,13 +60,15 @@ const getProblems = catchAsync(async (req, res) => {
   
   // Get user to check which problems they've solved
   const user = await User.findById(userId).select('dsaSolved');
-  const solvedProblemIds = user.dsaSolved.map(s => s.problemId.toString());
+  // Optimized: Use Set for O(1) lookup
+  const solvedProblemIds = new Set(user.dsaSolved.map(s => s.problemId.toString()));
   
   // Add isSolved flag and convert solvedBy to count
   const problemsWithStatus = problems.map(problem => ({
     ...problem,
-    isSolved: solvedProblemIds.includes(problem._id.toString()),
-    solvedBy: problem.solvedBy?.length || 0,
+    isSolved: solvedProblemIds.has(problem._id.toString()),
+    // Handle both new aggregation result (number) and potential legacy cache (array)
+    solvedBy: Array.isArray(problem.solvedBy) ? problem.solvedBy.length : (problem.solvedBy || 0),
     participants: problem.submissions || 0
   }));
   
