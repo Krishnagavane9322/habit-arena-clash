@@ -94,8 +94,10 @@ const mongoSanitization = (req, res, next) => {
 
   if (req.body) req.body = sanitize(req.body);
   if (req.params) req.params = sanitize(req.params);
-  // Don't sanitize req.query as it's read-only in Express 5
-  // Instead, create a sanitized copy if needed
+  // Sanitize req.query to prevent NoSQL injection
+  // Note: In Express 5, req.query might be read-only, but we are on Express 4.
+  // If upgraded to Express 5, we should use a sanitized copy instead of mutation.
+  if (req.query) req.query = sanitize(req.query);
   
   next();
 };
