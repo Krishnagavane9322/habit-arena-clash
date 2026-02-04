@@ -355,7 +355,7 @@ const forgotPassword = catchAsync(async (req, res) => {
       user.resetPasswordExpire = undefined;
       await user.save({ validateBeforeSave: false });
       
-      return res.status(500).json({ success: false, message: 'Email Error: ' + err.message, stack: err.stack });
+      return res.status(500).json({ success: false, message: 'Email Error: ' + err.message });
   }
 });
 
