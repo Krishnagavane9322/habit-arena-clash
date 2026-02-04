@@ -25,6 +25,9 @@ const getProblems = catchAsync(async (req, res) => {
   
   const filter = { difficulty, category, search };
   
+  // Optimization: Fetch user data in parallel with cache/problem fetch
+  const userPromise = User.findById(userId).select('dsaSolved').lean().exec();
+
   // Try to get from cache first
   const cachedData = await cacheService.getProblemList(filter);
   let problems;
@@ -47,13 +50,16 @@ const getProblems = catchAsync(async (req, res) => {
   }
   
   // Get user to check which problems they've solved
-  const user = await User.findById(userId).select('dsaSolved');
-  const solvedProblemIds = user.dsaSolved.map(s => s.problemId.toString());
+  const user = await userPromise;
+
+  // Optimization: Use Set for O(1) lookups instead of O(N) array scan
+  // Reduces complexity from O(Problems * Solved) to O(Problems)
+  const solvedProblemSet = new Set(user.dsaSolved.map(s => s.problemId.toString()));
   
   // Add isSolved flag and convert solvedBy to count
   const problemsWithStatus = problems.map(problem => ({
     ...problem,
-    isSolved: solvedProblemIds.includes(problem._id.toString()),
+    isSolved: solvedProblemSet.has(problem._id.toString()),
     solvedBy: problem.solvedBy?.length || 0,
     participants: problem.submissions || 0
   }));
