@@ -1,5 +1,6 @@
 const catchAsync = require('../utils/catchAsync');
 const { ApiError } = require('../middleware/error');
+const logger = require('../config/logger');
 const User = require('../models/User');
 const RefreshToken = require('../models/RefreshToken');
 const jwt = require('jsonwebtoken');
@@ -350,12 +351,14 @@ const forgotPassword = catchAsync(async (req, res) => {
       
       res.status(200).json({ success: true, message: 'Token sent to email!' });
   } catch (err) {
+      logger.error('Forgot Password Email Error:', err);
       // Clean up
       user.resetPasswordToken = undefined;
       user.resetPasswordExpire = undefined;
       await user.save({ validateBeforeSave: false });
       
-      return res.status(500).json({ success: false, message: 'Email Error: ' + err.message, stack: err.stack });
+      // Fail securely: Do not leak stack trace or internal error details
+      throw new ApiError(500, 'Could not send reset email. Please try again later.');
   }
 });
 
